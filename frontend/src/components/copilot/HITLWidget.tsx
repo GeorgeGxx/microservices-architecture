@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { getValidAccessToken } from '../../services/keycloak';
 
 interface HITLWidgetProps {
@@ -14,7 +13,6 @@ interface HITLWidgetProps {
 }
 
 export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, onResolved }) => {
-  const { user } = useAuth();
   const [resolved, setResolved] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
