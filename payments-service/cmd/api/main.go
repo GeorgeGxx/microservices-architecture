@@ -17,6 +17,7 @@ import (
 	"github.com/georgegxx/payments-service/internal/handlers"
 	"github.com/georgegxx/payments-service/internal/kafka"
 	"github.com/georgegxx/payments-service/internal/metrics"
+	"github.com/georgegxx/payments-service/internal/middleware"
 	"github.com/georgegxx/payments-service/internal/models"
 	"github.com/georgegxx/payments-service/internal/repository"
 	"github.com/georgegxx/payments-service/internal/services"
@@ -146,8 +147,9 @@ func main() {
 	)
 	router.GET("/swagger/*any", swaggerDarkThemeHandler(swaggerHandler))
 
-	// Business APIs
+	// Business APIs (protected by Keycloak RS256 JWT validation)
 	apiV1 := router.Group("/api/v1/payments")
+	apiV1.Use(middleware.KeycloakAuth())
 	{
 		apiV1.POST("/process", handler.ProcessPayment)
 		apiV1.POST("/refund", handler.RefundPayment)
@@ -198,9 +200,24 @@ func main() {
 }
 
 func corsMiddleware() gin.HandlerFunc {
+	allowedEnv := os.Getenv("ALLOWED_ORIGINS")
+	if allowedEnv == "" {
+		allowedEnv = "http://localhost:5173,http://127.0.0.1:5173"
+	}
+	allowed := make(map[string]struct{})
+	for _, o := range strings.Split(allowedEnv, ",") {
+		if trimmed := strings.TrimSpace(o); trimmed != "" {
+			allowed[trimmed] = struct{}{}
+		}
+	}
+
 	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		origin := c.Request.Header.Get("Origin")
+		if _, ok := allowed[origin]; ok {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			c.Writer.Header().Set("Vary", "Origin")
+			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		}
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, Idempotency-Key")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, PATCH, DELETE")
 

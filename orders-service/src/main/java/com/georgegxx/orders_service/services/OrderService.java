@@ -144,10 +144,26 @@ public class OrderService implements InitializingBean {
                     .distinct()
                     .toList();
 
+            org.springframework.security.core.context.SecurityContext capturedSecurityContext =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext();
             CompletableFuture<Map<String, ProductPriceResponse>> productsFuture =
-                    CompletableFuture.supplyAsync(() -> resolveAuthoritativePrices(skus));
+                    CompletableFuture.supplyAsync(() -> {
+                        org.springframework.security.core.context.SecurityContextHolder.setContext(capturedSecurityContext);
+                        try {
+                            return resolveAuthoritativePrices(skus);
+                        } finally {
+                            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        }
+                    });
             CompletableFuture<Void> stockCheckFuture =
-                    CompletableFuture.runAsync(() -> verifyInventoryStock(orderRequest.getOrderItems()));
+                    CompletableFuture.runAsync(() -> {
+                        org.springframework.security.core.context.SecurityContextHolder.setContext(capturedSecurityContext);
+                        try {
+                            verifyInventoryStock(orderRequest.getOrderItems());
+                        } finally {
+                            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        }
+                    });
 
             CompletableFuture.allOf(productsFuture, stockCheckFuture).join();
 
@@ -576,7 +592,7 @@ public class OrderService implements InitializingBean {
 
         Optional<Order> orderOpt = this.orderRepository.findByOrderNumberOrTrackingNumberWithItems(cleaned);
         if (orderOpt.isPresent()) {
-            return orderOpt.map(this::mapOrderToOrderResponse);
+            return orderOpt.filter(this::isAuthorizedToViewOrder).map(this::mapOrderToOrderResponse);
         }
 
         String numericStr = cleaned.toUpperCase(Locale.ROOT).startsWith("ORD-")
@@ -584,7 +600,9 @@ public class OrderService implements InitializingBean {
                 : cleaned;
         try {
             Long id = Long.parseLong(numericStr);
-            return this.orderRepository.findByIdWithItems(id).map(this::mapOrderToOrderResponse);
+            return this.orderRepository.findByIdWithItems(id)
+                    .filter(this::isAuthorizedToViewOrder)
+                    .map(this::mapOrderToOrderResponse);
         } catch (NumberFormatException ignored) {
             // Identifier is not numeric, lookup concluded without match
         }
@@ -592,12 +610,35 @@ public class OrderService implements InitializingBean {
         return Optional.empty();
     }
 
+    private boolean isAuthorizedToViewOrder(Order order) {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return true;
+        }
+        if (com.georgegxx.orders_service.utils.SecurityUtils.isAdmin(auth)) {
+            return true;
+        }
+        if (auth.getPrincipal() instanceof org.springframework.security.oauth2.jwt.Jwt jwt) {
+            String callerId = com.georgegxx.orders_service.utils.SecurityUtils.getUserId(jwt);
+            return callerId != null && callerId.equals(order.getUserId());
+        }
+        return false;
+    }
+
+    private static final Set<String> ALLOWED_FUNNEL_EVENTS = Set.of(
+            "page_view", "product_view", "cart_add", "add_to_cart",
+            "checkout_start", "checkout_started", "checkout_step",
+            "checkout_complete", "checkout_abandon", "order_placed", "order_failed"
+    );
+
     public void recordFunnelEvent(FunnelEventRequest request) {
         if (request == null || request.getEventType() == null) {
             return;
         }
-        String type = request.getEventType().trim().toLowerCase(Locale.ROOT);
-        this.meterRegistry.counter(OrderConstants.METRIC_ECOMMERCE_FUNNEL_EVENTS, OrderConstants.TAG_EVENT_TYPE, type).increment();
+        String normalized = request.getEventType().trim().toLowerCase(Locale.ROOT);
+        String boundedType = ALLOWED_FUNNEL_EVENTS.contains(normalized) ? normalized : "other";
+        this.meterRegistry.counter(OrderConstants.METRIC_ECOMMERCE_FUNNEL_EVENTS, OrderConstants.TAG_EVENT_TYPE, boundedType).increment();
     }
 
     @Caching(evict = {

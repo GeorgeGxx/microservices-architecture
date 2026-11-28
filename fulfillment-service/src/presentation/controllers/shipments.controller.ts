@@ -1,5 +1,6 @@
-import { Controller, Post, Get, Patch, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Post, Get, Patch, Body, Param, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { KeycloakAuthGuard } from '../guards/keycloak-auth.guard';
 import { CreateShipmentUseCase } from '../../application/use-cases/create-shipment.use-case';
 import { DispatchShipmentUseCase } from '../../application/use-cases/dispatch-shipment.use-case';
 import { DeliverShipmentUseCase } from '../../application/use-cases/deliver-shipment.use-case';
@@ -10,6 +11,8 @@ import { ShipmentResponseDto } from '../../application/dtos/shipment-response.dt
 import { FulfillmentMetricsService } from '../../infrastructure/metrics/fulfillment-metrics.service';
 
 @ApiTags('shipments')
+@ApiBearerAuth()
+@UseGuards(KeycloakAuthGuard)
 @Controller('api/v1/shipments')
 export class ShipmentsController {
   constructor(
