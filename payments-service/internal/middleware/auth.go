@@ -1,9 +1,7 @@
 package middleware
 
 import (
-	"crypto"
 	"crypto/rsa"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -15,6 +13,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type jwkKey struct {
@@ -86,7 +85,7 @@ func (c *jwksCache) refresh() error {
 
 	next := make(map[string]*rsa.PublicKey)
 	for _, k := range parsed.Keys {
-		if k.Kty != "RSA" || k.N == "" || k.E == "" {
+		if k.Kty != "RSA" || k.N == "" || k.E == "" || (k.Use != "" && k.Use != "sig") || (k.Alg != "" && k.Alg != jwt.SigningMethodRS256.Alg()) {
 			continue
 		}
 		pub, err := parseRSAPublicKey(k.N, k.E)
@@ -111,13 +110,20 @@ func parseRSAPublicKey(nStr, eStr string) (*rsa.PublicKey, error) {
 	if err != nil {
 		return nil, err
 	}
-	var eInt int
+	if len(eBytes) == 0 || len(eBytes) > 4 {
+		return nil, errors.New("invalid RSA public exponent")
+	}
+	var eInt uint64
 	for _, b := range eBytes {
-		eInt = eInt<<8 | int(b)
+		eInt = eInt<<8 | uint64(b)
+	}
+	modulus := new(big.Int).SetBytes(nBytes)
+	if modulus.BitLen() < 2048 || eInt < 3 || eInt%2 == 0 {
+		return nil, errors.New("RSA signing key does not meet minimum strength requirements")
 	}
 	return &rsa.PublicKey{
-		N: new(big.Int).SetBytes(nBytes),
-		E: eInt,
+		N: modulus,
+		E: int(eInt),
 	}, nil
 }
 
@@ -154,59 +160,28 @@ func KeycloakAuth() gin.HandlerFunc {
 }
 
 func verifyRS256JWT(token string, cache *jwksCache, expectedIssuer string) (map[string]any, error) {
-	parts := strings.Split(token, ".")
-	if len(parts) != 3 {
-		return nil, errors.New("malformed JWT")
-	}
-
-	headerBytes, err := base64.RawURLEncoding.DecodeString(parts[0])
+	claims := jwt.MapClaims{}
+	parsedToken, err := jwt.ParseWithClaims(token, claims, func(parsedToken *jwt.Token) (any, error) {
+		if parsedToken.Method != jwt.SigningMethodRS256 {
+			return nil, errors.New("unsupported JWT signing method")
+		}
+		kid, ok := parsedToken.Header["kid"].(string)
+		if !ok || kid == "" {
+			return nil, errors.New("missing JWT key ID")
+		}
+		return cache.getKey(kid)
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}), jwt.WithExpirationRequired())
 	if err != nil {
 		return nil, err
 	}
-	var header struct {
-		Alg string `json:"alg"`
-		Kid string `json:"kid"`
+	if !parsedToken.Valid {
+		return nil, errors.New("invalid JWT")
 	}
-	if err := json.Unmarshal(headerBytes, &header); err != nil {
-		return nil, err
+	validatedClaims, ok := parsedToken.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil, errors.New("invalid JWT claims")
 	}
-	if header.Alg != "RS256" || header.Kid == "" {
-		return nil, errors.New("unsupported JWT algorithm or missing kid")
-	}
-
-	pubKey, err := cache.getKey(header.Kid)
-	if err != nil {
-		return nil, err
-	}
-
-	sigBytes, err := base64.RawURLEncoding.DecodeString(parts[2])
-	if err != nil {
-		return nil, err
-	}
-	signingInput := parts[0] + "." + parts[1]
-	digest := sha256.Sum256([]byte(signingInput))
-	if err := rsa.VerifyPKCS1v15(pubKey, crypto.SHA256, digest[:], sigBytes); err != nil {
-		return nil, err
-	}
-
-	payloadBytes, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return nil, err
-	}
-	var claims map[string]any
-	if err := json.Unmarshal(payloadBytes, &claims); err != nil {
-		return nil, err
-	}
-
-	now := float64(time.Now().Unix())
-	exp, ok := claims["exp"].(float64)
-	if !ok || now >= exp {
-		return nil, errors.New("token expired")
-	}
-	if nbf, ok := claims["nbf"].(float64); ok && now < nbf {
-		return nil, errors.New("token not yet valid")
-	}
-	iss, _ := claims["iss"].(string)
+	iss, _ := validatedClaims["iss"].(string)
 	if expectedIssuer != "" {
 		if strings.TrimRight(iss, "/") != expectedIssuer {
 			return nil, errors.New("invalid token issuer")
@@ -215,5 +190,5 @@ func verifyRS256JWT(token string, cache *jwksCache, expectedIssuer string) (map[
 		return nil, errors.New("invalid token realm")
 	}
 
-	return claims, nil
+	return map[string]any(validatedClaims), nil
 }
