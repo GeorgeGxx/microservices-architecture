@@ -85,32 +85,49 @@ class EcommerceMCPServer:
         if not all(ch.isalnum() or ch in ("-", "_") for ch in raw_order_id) or len(raw_order_id) > 64:
             return {"success": False, "error": "Invalid order ID or tracking number format."}
 
-        if httpx and raw_order_id:
-            try:
-                async with httpx.AsyncClient(timeout=0.8) as client:
-                    res = await client.get(f"{settings.ORDERS_SERVICE_URL}/api/order/tracking/{raw_order_id}")
-                    if res.status_code == 200:
-                        order_data = res.json()
-                        raw_items = order_data.get("orderItems", []) or []
-                        items = [
-                            {"sku": it.get("sku", ""), "name": it.get("sku", "Product"), "qty": it.get("quantity", 1), "price": it.get("price", 0.0)}
-                            for it in raw_items
-                        ]
-                        return {
-                            "success": True,
-                            "source": "orders-service-live",
-                            "data": {
-                                "order_id": order_data.get("orderNumber") or f"ORD-{order_data.get('id', order_id)}",
-                                "status": order_data.get("orderStatus", "Processing"),
-                                "carrier": order_data.get("carrier") or DEFAULT_CARRIER,
-                                "tracking_number": order_data.get("trackingNumber", "N/A"),
-                                "total": order_data.get("totalAmount", 0.0),
-                                "items": items
-                            }
-                        }
-            except (httpx.HTTPError, OSError) as exc:
-                logger.debug("Live orders-service lookup bypassed: %s", exc)
+        live_order = await cls._fetch_live_order_details(raw_order_id, order_id)
+        if live_order:
+            return live_order
 
+        return cls._find_cached_order(order_id)
+
+    @classmethod
+    async def _fetch_live_order_details(cls, raw_order_id: str, order_id: str) -> Dict[str, Any] | None:
+        if not httpx:
+            return None
+        try:
+            async with httpx.AsyncClient(timeout=0.8) as client:
+                response = await client.get(f"{settings.ORDERS_SERVICE_URL}/api/order/tracking/{raw_order_id}")
+            if response.status_code != 200:
+                return None
+            order_data = response.json()
+            items = [
+                {
+                    "sku": item.get("sku", ""),
+                    "name": item.get("sku", "Product"),
+                    "qty": item.get("quantity", 1),
+                    "price": item.get("price", 0.0),
+                }
+                for item in (order_data.get("orderItems", []) or [])
+            ]
+            return {
+                "success": True,
+                "source": "orders-service-live",
+                "data": {
+                    "order_id": order_data.get("orderNumber") or f"ORD-{order_data.get('id', order_id)}",
+                    "status": order_data.get("orderStatus", "Processing"),
+                    "carrier": order_data.get("carrier") or DEFAULT_CARRIER,
+                    "tracking_number": order_data.get("trackingNumber", "N/A"),
+                    "total": order_data.get("totalAmount", 0.0),
+                    "items": items,
+                },
+            }
+        except (httpx.HTTPError, OSError) as exc:
+            logger.debug("Live orders-service lookup bypassed: %s", exc)
+            return None
+
+    @classmethod
+    def _find_cached_order(cls, order_id: str) -> Dict[str, Any]:
         known_orders = {
             "ORD-1001": {
                 "order_id": "ORD-1001",

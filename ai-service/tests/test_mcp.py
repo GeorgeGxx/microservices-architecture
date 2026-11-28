@@ -67,6 +67,17 @@ async def test_mcp_get_order_details_variations():
 
 
 @pytest.mark.asyncio
+async def test_mcp_get_order_details_rejects_invalid_identifiers():
+    traversal = await EcommerceMCPServer.call_tool("get_order_details", {"order_id": "../ORD-1001"})
+    oversized = await EcommerceMCPServer.call_tool("get_order_details", {"order_id": "A" * 65})
+
+    assert traversal["success"] is False
+    assert "Invalid order ID" in traversal["error"]
+    assert oversized["success"] is False
+    assert "Invalid order ID" in oversized["error"]
+
+
+@pytest.mark.asyncio
 async def test_mcp_adapter_tools_registered():
     tools = get_all_ecommerce_tools()
     assert len(tools) == 4
