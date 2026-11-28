@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class ProductService {
     private final ProductRepository productRepository;
 
+    @org.springframework.transaction.annotation.Transactional
     @CacheEvict(value = "products", allEntries = true)
     public void addProduct(ProductRequest productRequest) {
         Product product = this.productRepository.findBySku(productRequest.getSku())
@@ -52,6 +53,7 @@ public class ProductService {
                 .toList();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @CacheEvict(value = "products", allEntries = true)
     public void updateProduct(Long id, ProductRequest productRequest) {
         Product product = this.productRepository.findById(Objects.requireNonNull(id, "Product ID must not be null"))

@@ -17,7 +17,7 @@ import { TrackingEventOrmEntity } from './infrastructure/persistence/entities/tr
       password: process.env.DB_PASSWORD || 'admin',
       database: process.env.DB_NAME || 'ms_fulfillment',
       entities: [ShipmentOrmEntity, TrackingEventOrmEntity],
-      synchronize: true, // Auto schema sync for PostgreSQL 18
+      synchronize: process.env.NODE_ENV !== 'production', // Disabled in production to prevent destructive schema drift
       logging: process.env.NODE_ENV === 'development',
       retryAttempts: 15,
       retryDelay: 2000,

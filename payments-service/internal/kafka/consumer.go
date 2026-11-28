@@ -59,6 +59,7 @@ func NewOrderEventConsumer(brokers []string, topic, groupID string, processor Pa
 
 func (c *OrderEventConsumer) Start(ctx context.Context) {
 	log.Printf("[Kafka Consumer] Listening for order events on topic: %s", c.reader.Config().Topic)
+	backoff := 500 * time.Millisecond
 
 	for {
 		select {
@@ -81,8 +82,18 @@ func (c *OrderEventConsumer) Start(ctx context.Context) {
 
 			// Process message synchronously to guarantee partition ordering & transactional commit safety
 			if err := c.handleMessage(ctx, msg); err != nil {
-				log.Printf("[Kafka Consumer] Failed to process message at offset %d: %v", msg.Offset, err)
+				log.Printf("[Kafka Consumer] Failed to process message at offset %d (backing off %v): %v", msg.Offset, backoff, err)
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(backoff):
+				}
+				if backoff < 5*time.Second {
+					backoff *= 2
+				}
+				continue
 			}
+			backoff = 500 * time.Millisecond
 		}
 	}
 }

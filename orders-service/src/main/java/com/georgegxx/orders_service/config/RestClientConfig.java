@@ -3,6 +3,9 @@ package com.georgegxx.orders_service.config;
 import com.georgegxx.orders_service.clients.InventoryClient;
 import com.georgegxx.orders_service.clients.ProductsClient;
 import org.springframework.beans.factory.annotation.Value;
+import io.micrometer.observation.ObservationRegistry;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
@@ -22,6 +25,17 @@ import java.util.Optional;
 public class RestClientConfig {
 
     @Bean
+    public RestClient.Builder restClientBuilder(
+            ServiceTokenProvider serviceTokenProvider,
+            ObjectProvider<ObservationRegistry> observationRegistryProvider) {
+        RestClient.Builder builder = restClientBuilder(serviceTokenProvider);
+        ObservationRegistry registry = observationRegistryProvider.getIfAvailable();
+        if (registry != null) {
+            builder.observationRegistry(registry);
+        }
+        return builder;
+    }
+
     public RestClient.Builder restClientBuilder(ServiceTokenProvider serviceTokenProvider) {
         ClientHttpRequestInterceptor bearerAuthInterceptor = (request, body, execution) -> {
             Optional<String> serviceToken = serviceTokenProvider.getAccessToken();
