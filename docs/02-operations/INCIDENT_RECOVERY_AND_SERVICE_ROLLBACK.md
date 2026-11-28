@@ -30,7 +30,7 @@ Run the local drill only against the local Compose stack:
 .\scripts\bcdr-simulation.ps1 -Action VerifyBackups -Component All
 ```
 
-The drill verifies PostgreSQL dump integrity and isolated restore, Kafka retained-message replay, and MLflow SQLite/artifact consistency. It may create temporary local containers, databases, topics, and files. Inspect the script and clean up the generated local drill artifacts when done. Do not run its `SimulateFailover` action against a shared or production cluster as part of this runbook.
+The Compose drill verifies PostgreSQL dump integrity and isolated restore, Kafka retained-message replay, and MLflow SQLite/artifact consistency. Its legacy `SimulateFailover` action runs only a Minikube PostgreSQL logical-backup and isolated-restore drill; it does not perform traffic failover or test Velero. These commands can create temporary databases, topics, containers, and files. Inspect and clean up generated local drill artifacts when done. Do not run the Kubernetes drill against a shared or production cluster as part of this runbook.
 
 ## Argo CD application boundary
 

@@ -5,7 +5,7 @@
     Pester / AST validation suite for the single-file platform-minikube.ps1 orchestrator.
 #>
 
-$ScriptPath = Join-Path $PSScriptRoot "..\platform-minikube.ps1"
+$ScriptPath = Join-Path $PSScriptRoot "..\..\..\platform-minikube.ps1"
 $ResolvedScriptPath = (Resolve-Path $ScriptPath).Path
 $Tokens = $null
 $ParseErrors = $null

@@ -8,6 +8,9 @@ Orchestrator Commands (platform-minikube.ps1):
 ==============================================================================
 """
 import importlib
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
 
 ET = importlib.import_module(".".join(("xml", "etree", "ElementTree")))
 
@@ -473,7 +476,7 @@ def build_drawio_xml():
 
     # Section 3: Scripts Ecosystem Directory Map
     add_node(r11, "c_scripts", "1", "<b>📂 AUTOMATION SCRIPTS PORTFOLIO (scripts/)</b>", "rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;verticalAlign=top;align=left;spacingLeft=15;spacingTop=10;fontColor=#1E293B;fontSize=12;dashed=1;", 960, 580, 880, 340)
-    add_node(r11, "scripts_map", "1", "• <b>Platform CLI:</b> <code>platform-minikube.ps1</code> (standalone local Minikube &amp; AWS/DevSecOps orchestrator)<br>• <b>scripts/prod/:</b> Linux-native tools: pg-bcdr-engine.sh, pre-stop-drain.sh, sre-health-audit.sh, node-hardening.sh, kafka-ops.sh<br>• <b>scripts/ci/:</b> post-deploy-verify.sh (Newman, smoke, k6 SLO, OWASP ZAP DAST) &amp; run-quality-gate.sh (Gitleaks, Trivy IaC, Terraform fmt)<br>• <b>Velero v1.18.3 BCDR:</b> scripts/install-velero.sh &amp; scripts/deploy-velero.sh with deploy/kubernetes/common/bcdr/velero-values.yaml<br>• <b>scripts/bcdr-simulation.ps1:</b> PostgreSQL isolated restore; Kafka replay; MLflow artifact checksum checks<br>• <b>scripts/bootstrap-keycloak.ps1:</b> Keycloak realm, roles, local test users, public SPA/confidential clients<br>• <b>scripts/build-all.py &amp; testing/:</b> Concurrent container compiler, smoke.py, simulate.py, diagnose.py<br>• <b>scripts/local-cost-estimator.py &amp; update_dashboards.py:</b> FinOps suite &amp; Grafana dashboard publisher<br>• <b>scripts/generate_drawio.py:</b> Architectural blueprint generator", "rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;fontColor=#1E293B;fontSize=10;align=left;spacingLeft=15;", 980, 630, 840, 270)
+    add_node(r11, "scripts_map", "1", "• <b>Platform CLI:</b> <code>platform-minikube.ps1</code> is the single local Minikube orchestrator<br>• <b>scripts/prod/:</b> Kafka operations and PostgreSQL BCDR utilities for AWS/Linux operations<br>• <b>DevSecOps:</b> GitHub Actions workflows own CI, security gates, and post-deploy verification<br>• <b>Velero v1.18.3:</b> AWS S3 deployment via scripts/install-velero.sh and scripts/deploy-velero.sh; requires an existing bucket<br>• <b>scripts/bcdr-simulation.ps1:</b> Docker Compose backup verification and Minikube PostgreSQL logical restore drill<br>• <b>scripts/bootstrap-keycloak.ps1:</b> Keycloak realm, roles, local test users, and SPA/confidential clients<br>• <b>scripts/build-all.py &amp; testing/:</b> Local image builds plus smoke.py, simulate.py, diagnose.py<br>• <b>scripts/local-cost-estimator.py &amp; update_dashboards.py:</b> FinOps estimates and Grafana dashboard publishing<br>• <b>scripts/generate_drawio.py:</b> Architectural blueprint generator", "rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;fontColor=#1E293B;fontSize=10;align=left;spacingLeft=15;", 980, 630, 840, 270)
 
     # Section 4: Bottom Banner
     add_node(r11, "ops_box_11", "1", "<b>🎯 AWS PLATFORM SUMMARY</b>: Dedicated AWS Terraform modules with a consistent dev/staging/prod workspace model (four EKS clusters: dev, staging, prod DP1 &amp; DP2) and zero-cloud-cost local Minikube parity via <code>platform-minikube.ps1</code>.", "rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=12;align=left;spacingLeft=20;", 60, 940, 1780, 60)
@@ -916,7 +919,7 @@ def build_drawio_xml():
 
     tree = ET.ElementTree(root_mxfile)
     ET.indent(tree, space="  ", level=0)
-    tree.write("docs/Diagrams.drawio", encoding="utf-8", xml_declaration=True)
+    tree.write(ROOT_DIR / "docs" / "Diagrams.drawio", encoding="utf-8", xml_declaration=True)
     print("Successfully generated docs/Diagrams.drawio in English with 20 comprehensive tabs!")
 
 if __name__ == "__main__":

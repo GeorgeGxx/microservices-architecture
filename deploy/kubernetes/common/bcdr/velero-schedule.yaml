@@ -1,6 +1,6 @@
 # ==============================================================================
 # Velero Kubernetes Disaster Recovery Schedule Manifest
-# Target Platforms: AWS (EKS), Azure (AKS), GCP (GKE), Minikube
+# Target Platform: AWS EKS with the AWS S3 plugin and an EBS snapshot-capable CSI driver
 # ==============================================================================
 apiVersion: velero.io/v1
 kind: Schedule

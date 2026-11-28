@@ -12,6 +12,9 @@ Orchestrator Commands (platform-minikube.ps1):
 import json
 import copy
 import uuid
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
 
 def build_postman_collection():
     collection = {
@@ -1184,8 +1187,9 @@ def build_postman_collection():
 
     mark_public_requests(collection["item"])
 
-    target_path = "devsecops/testing/newman/microservices.postman_collection.json"
-    with open(target_path, "w", encoding="utf-8") as f:
+    target_path = ROOT_DIR / "devsecops" / "testing" / "newman" / "microservices.postman_collection.json"
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    with target_path.open("w", encoding="utf-8") as f:
         json.dump(collection, f, indent=2, ensure_ascii=False)
     print(f"Successfully generated {target_path}.")
 

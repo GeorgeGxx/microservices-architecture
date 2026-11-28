@@ -7,7 +7,8 @@ image:
   tag: v1.18.3
   pullPolicy: IfNotPresent
 
-# Backup storage plugins for Cloud or On-Prem / Minikube
+# This profile uses AWS S3 and the AWS plugin. Minikube requires a separately
+# configured object-storage provider and is intentionally not supported here.
 initContainers:
   - name: velero-plugin-for-aws
     image: velero/velero-plugin-for-aws:v1.11.0
@@ -31,23 +32,21 @@ nodeAgent:
       cpu: 1000m
       memory: 1024Mi
 
-# Storage Backend Configuration
+# AWS storage locations. Bucket, prefix, and region are supplied by
+# scripts/deploy-velero.sh at deploy time; Helm does not expand shell variables.
 configuration:
   backupStorageLocation:
     - name: default
       provider: aws
-      bucket: ${VELERO_BUCKET:-microservices-bcdr-backups}
-      prefix: ${VELERO_PREFIX:-cluster-backups}
+      bucket: configure-at-deploy-time
+      prefix: cluster-backups
       config:
-        region: ${AWS_DEFAULT_REGION:-us-east-1}
-        # For local MinIO (Minikube / Dev):
-        # s3Url: http://minio.data.svc.cluster.local:9000
-        # s3ForcePathStyle: "true"
+        region: us-east-1
   volumeSnapshotLocation:
     - name: default
       provider: aws
       config:
-        region: ${AWS_DEFAULT_REGION:-us-east-1}
+        region: us-east-1
 
   # Global backup configuration
   features: EnableCSI

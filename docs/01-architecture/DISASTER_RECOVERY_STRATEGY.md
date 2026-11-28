@@ -270,9 +270,11 @@ To execute the supported local drills in one pass and receive an SRE audit table
 # Run against local Docker Compose (PostgreSQL, Kafka, MLflow)
 .\scripts\bcdr-simulation.ps1 -Action VerifyBackups -Component All
 
-# Run against Kubernetes cluster
+# Run the Minikube PostgreSQL logical-backup and isolated-restore drill
 .\scripts\bcdr-simulation.ps1 -Action SimulateFailover -Component All -Environment dev
 ```
+
+The legacy action name `SimulateFailover` is retained for CLI compatibility. This Minikube drill creates `pg_dump` archives from the four platform PostgreSQL pods and restores the orders database into an isolated temporary database. It refuses to run unless the current kubectl context name identifies Minikube. It does not simulate traffic failover, restore Velero backups, or validate Kafka/MLflow in Kubernetes.
 
 The Compose Kafka drill exports topic and consumer-group diagnostics, then restores up to 100 retained `orders-topic` records into a temporary topic and compares the replayed payloads. It requires at least one retained record. The MLflow drill restores the SQLite backup to a temporary file, checks SQLite integrity, extracts the artifact archive to an isolated directory, and compares SHA-256 manifests. These local checks verify backup contents; they do not measure production RPO/RTO or perform cross-region failover.
 
@@ -329,7 +331,7 @@ helm rollback microservices 3 -n production --wait --timeout 5m
 
 ## 💾 Kubernetes State Protection with Velero (v1.18.3)
 
-While all application configurations and deployments are stored declaratively in Git (GitOps via ArgoCD), stateful PersistentVolumeClaims (PVCs) and dynamically generated Secrets/Certificates are backed up via **Velero v1.18.3** with Kopia `nodeAgent` (`defaultVolumesToFsBackup: true`):
+For AWS EKS, Velero v1.18.3 with Kopia `nodeAgent` (`defaultVolumesToFsBackup: true`) can back up cluster resources and PVC contents to S3. The deployment helper is AWS-specific and requires an existing S3 bucket, a configured AWS identity with the required Velero permissions, and an EBS CSI snapshot-capable cluster. The current Minikube profile does not deploy Velero or provide an object-storage backend; do not treat the local BCDR drill as a Velero backup test.
 
 ### Automated Velero Deployment & Schedule:
 - **CLI Installer:** [`scripts/install-velero.sh`](../../scripts/install-velero.sh) (pins `v1.18.3` across Linux/macOS architectures).
@@ -337,6 +339,8 @@ While all application configurations and deployments are stored declaratively in
 - **Automated Deployment Script:** [`scripts/deploy-velero.sh`](../../scripts/deploy-velero.sh).
 - **Production Schedule Manifest:** [`deploy/kubernetes/common/bcdr/velero-schedule.yaml`](../../deploy/kubernetes/common/bcdr/velero-schedule.yaml).
 - **Postgres BCDR Engine:** [`scripts/prod/pg-bcdr-engine.sh`](../../scripts/prod/pg-bcdr-engine.sh).
+
+Deploy to an AWS EKS context by supplying `VELERO_BUCKET` (or `--bucket`) and optionally `--region`/`--prefix`. The script fails early if the bucket is missing or invalid and waits for both Velero and its node-agent workload.
 
 ```yaml
 apiVersion: velero.io/v1

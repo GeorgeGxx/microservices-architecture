@@ -8,7 +8,8 @@
       1. PostgreSQL: Custom-format logical dump, checksum validation, and isolated database restore.
       2. Apache Kafka: Topic and consumer-group diagnostics plus isolated replay of backed-up records.
       3. MLflow MLOps: SQLite backup integrity and artifact archive restore/checksum verification.
-    Supports both Docker Compose drills (-Action VerifyBackups) and Kubernetes drills (-Action SimulateFailover).
+    Supports Docker Compose backup verification (-Action VerifyBackups) and a Minikube PostgreSQL logical-backup restore drill (-Action SimulateFailover).
+    The Kubernetes drill does not perform traffic failover or test Velero snapshots.
 .EXAMPLE
     .\scripts\bcdr-simulation.ps1 -Action VerifyBackups -Component All
 .EXAMPLE
@@ -28,7 +29,7 @@ param(
     [ValidateSet("All", "PostgreSQL", "Kafka", "MLflow")]
     [string]$Component = "All",
 
-    # Parameters for SimulateFailover (Kubernetes)
+    # Parameters for the Minikube PostgreSQL logical-backup restore drill
     [string]$Environment = "dev",
     [string]$BackupDir = "backups\bcdr-drill",
 
@@ -414,9 +415,9 @@ function Run-VerifyBackups {
 }
 
 # ==============================================================================
-# MAIN KUBERNETES DRILL RUNNER
+# MAIN MINIKUBE POSTGRESQL LOGICAL BACKUP AND RESTORE DRILL
 # ==============================================================================
-function Run-SimulateFailover {
+function Run-MinikubePostgreSqlRestoreDrill {
     param(
         [string]$Env,
         [string]$TargetDir,
@@ -428,6 +429,15 @@ function Run-SimulateFailover {
     Write-Host " 🛡️ KUBERNETES BCDR SNAPSHOT & RECOVERY DRILL (Cluster: $Env)" -ForegroundColor Cyan
     Write-Host " Component: $TargetComponent | Destination: $TargetDir" -ForegroundColor Cyan
     Write-Host "================================================================================" -ForegroundColor Cyan
+
+    if ($TargetComponent -notin @("All", "PostgreSQL")) {
+        throw "The Kubernetes drill currently supports PostgreSQL only. Use -Component PostgreSQL or All."
+    }
+
+    $currentContext = (Invoke-Kubectl -Arguments @('config', 'current-context')).Trim()
+    if ($currentContext -notmatch '(^|[-_])minikube($|[-_])') {
+        throw "This local data-export and restore drill is restricted to a Minikube context. Current context: '$currentContext'."
+    }
 
     if (-not (Test-Path $TargetDir)) {
         New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
@@ -530,12 +540,12 @@ function Run-SimulateFailover {
     Write-Host " 📊 BCDR DRILL AUDIT & RESILIENCY COMPLIANCE REPORT" -ForegroundColor Cyan
     Write-Host "=================================================================" -ForegroundColor Cyan
     $results | Format-Table -AutoSize
-    Write-Host " [PASS] Kubernetes logical backup and restore verification succeeded." -ForegroundColor Green
+    Write-Host " [PASS] Minikube PostgreSQL logical backup and isolated restore verification succeeded." -ForegroundColor Green
 }
 
 # Main Execution Dispatcher
 if ($Action -eq "VerifyBackups") {
     Run-VerifyBackups -TargetComponent $Component -TargetBackupDir $BackupDirectory
 } else {
-    Run-SimulateFailover -Env $Environment -TargetDir $BackupDir -TargetComponent $Component
+    Run-MinikubePostgreSqlRestoreDrill -Env $Environment -TargetDir $BackupDir -TargetComponent $Component
 }
