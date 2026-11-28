@@ -9,6 +9,38 @@ interface JwkEntry {
   e?: string;
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
+function configuredJwksUri(): string {
+  const value = process.env.KEYCLOAK_JWT_URI;
+  if (!value) {
+    throw new UnauthorizedException('Keycloak JWKS endpoint is not configured');
+  }
+
+  let uri: URL;
+  try {
+    uri = new URL(value);
+  } catch {
+    throw new UnauthorizedException('Keycloak JWKS endpoint is invalid');
+  }
+
+  const isLocalEndpoint =
+    uri.hostname === 'localhost' ||
+    uri.hostname === '127.0.0.1' ||
+    uri.hostname === 'keycloak' ||
+    uri.hostname.endsWith('.svc.cluster.local');
+  if (uri.protocol !== 'https:' && !(uri.protocol === 'http:' && isLocalEndpoint)) {
+    throw new UnauthorizedException('Keycloak JWKS endpoint must use HTTPS outside local infrastructure');
+  }
+  return uri.toString();
+}
+
 @Injectable()
 export class KeycloakAuthGuard implements CanActivate {
   private cachedKeys = new Map<string, KeyObject>();
@@ -64,8 +96,8 @@ export class KeycloakAuthGuard implements CanActivate {
       throw new UnauthorizedException('JWT not yet valid');
     }
 
-    const expectedIssuer = (process.env.KEYCLOAK_ISSUER_URI || '').replace(/\/+$/, '');
-    const tokenIssuer = (claims.iss || '').replace(/\/+$/, '');
+    const expectedIssuer = trimTrailingSlashes(process.env.KEYCLOAK_ISSUER_URI || '');
+    const tokenIssuer = trimTrailingSlashes(claims.iss || '');
     if (expectedIssuer ? tokenIssuer !== expectedIssuer : !tokenIssuer.endsWith('/realms/microservices-realm')) {
       throw new UnauthorizedException('Invalid JWT issuer');
     }
@@ -79,9 +111,7 @@ export class KeycloakAuthGuard implements CanActivate {
       return this.cachedKeys.get(kid)!;
     }
 
-    const jwksUri =
-      process.env.KEYCLOAK_JWT_URI ||
-      'http://keycloak:8181/realms/microservices-realm/protocol/openid-connect/certs';
+    const jwksUri = configuredJwksUri();
     const resp = await fetch(jwksUri, { signal: AbortSignal.timeout(5000) });
     if (!resp.ok) {
       throw new UnauthorizedException('Unable to reach JWKS endpoint');
