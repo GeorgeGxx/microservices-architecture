@@ -373,17 +373,14 @@ The project uses provider-specific CI/CD workflows and recovery controls; rollba
 - **Unified pipeline ([`bitbucket-pipelines.yml`](../../bitbucket-pipelines.yml))**: Uses 14 numbered stages on `develop` and `staging`; both `master` and the repository's current `master` production branch share the same manually approved production flow. Stages cover test, security, build/SBOM, image scan, policy checks, Terraform validation, environment-specific GAR publish, GKE deploy, API contract, storefront smoke, performance, DAST, rollout verification, and release evidence/promotion. Production is a rolling Helm release; GCP credentials and endpoints are required and failures stop the pipeline. Cloud Terraform apply remains disabled in Bitbucket until its GCP state workflow is intentionally enabled.
 
 ### 4. Jenkins, Ansible & Terraform DevSecOps Engine (AWS EC2 / ECS / Fargate)
-- **Strategic Role**: Dedicated enterprise DevSecOps and AWS infrastructure validation engine, running complementary to the GitHub Actions + ArgoCD microservices delivery pipeline.
+- **Strategic Role**: Jenkins is intended to provision and deploy the EC2 compact and ECS/Fargate targets. GitHub Actions owns AWS EKS infrastructure with Terraform and application delivery through ArgoCD. The current Jenkinsfile runs CI/security only; its old EKS deployment and duplicate image publication stages have been removed. Jenkins Terraform/Ansible apply stages remain to be implemented.
 - **Infrastructure-as-Code & Automation**:
-  - **Terraform (`terraform/environments/aws-ec2-compact/`)**: Sized for `dev` (`t3.xlarge`, 50GB EBS), `staging` (`t3.2xlarge`, 80GB EBS), and `prod` (`c6i.4xlarge`, 120GB EBS) using `dev.example.tfvars`, `staging.example.tfvars`, and `prod.example.tfvars`. Generates dynamic `ansible/inventory/hosts.ini` on apply.
+  - **Terraform (`terraform/environments/aws-ec2-compact/`, `aws-ecs-fargate/`)**: Separate remote state keys, native S3 state locking, and encrypted state. The backend bucket must be provisioned before initialization; existing local state requires reviewed migration. Terraform exposes the EC2 host address as an output; automation must build a temporary Ansible inventory outside the tracked tree.
   - **Ansible Automation (`ansible/playbooks/`)**:
     - [`setup-jenkins-controller.yml`](../../ansible/playbooks/setup-jenkins-controller.yml): Automated setup of `jenkins/jenkins:lts-jdk21` with persistent volume, UFW network filtering, and systemd management.
     - [`setup-jenkins-worker.yml`](../../ansible/playbooks/setup-jenkins-worker.yml): Automated setup of the `linux-docker-devsecops` node with Docker Buildx, OpenJDK 21, Node 22, Python 3.12, Go 1.23, AWS CLI, kubectl, Helm 3/4, Trivy, Cosign, Gitleaks, and Conftest.
-- **Compute Execution Model**:
-  - **EC2 Dedicated Workers**: Used for pipelines requiring native Docker daemon access (`/var/run/docker.sock`) for multi-stage Buildx builds, OWASP ZAP containerized DAST, and Grafana k6 load tests.
-  - **AWS ECS / Fargate Agents**: Serverless tasks launched dynamically for lightweight linters, unit tests, and policy evaluations without persistent EC2 overhead.
-- **Modern Connection Architecture**: Standardizes on **WebSockets (`-webSocket`) over HTTP/HTTPS** (port 8080/443), fully deprecating legacy JNLP TCP port 50000 and deprecated `-jnlpUrl` syntax.
-- **Operational Guide**: For full pipeline parameters, branch mappings, and IAM roles, see [JENKINS_AWS_EKS_PIPELINE.md](./JENKINS_AWS_EKS_PIPELINE.md).
+- **Readiness gap**: The ECS/Fargate Terraform root currently contains only frontend and Cosmo Router. The Router artifact and execution configuration are not published by the Jenkins release job, and the EC2 root provisions one compact host rather than separate Jenkins controller, agent, and application hosts. Do not run cloud applies until these ownership and artifact gaps are resolved.
+- **Operational Guide**: For current implementation status, state migration requirements, and required Jenkins stages, see [JENKINS_AWS_INFRASTRUCTURE_PIPELINE.md](./JENKINS_AWS_INFRASTRUCTURE_PIPELINE.md).
 
 ### 5. Automated Rollback & Incident Recovery Summary
 | Disaster Scenario | Recovery Mechanism | Recovery Time Objective (RTO) |

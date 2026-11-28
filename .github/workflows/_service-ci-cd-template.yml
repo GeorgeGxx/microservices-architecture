@@ -178,13 +178,17 @@ jobs:
           retention-days: 7
 
       # Novashop Storefront (Frontend)
-      - name: Set up Node.js 22
+      - name: Set up Node.js 24 for Frontend
         if: inputs.service-type == 'react' || inputs.service-type == 'frontend'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: ${{ inputs.service-dir }}/package-lock.json
+
+      - name: Pin npm for Frontend
+        if: inputs.service-type == 'react' || inputs.service-type == 'frontend'
+        run: npm install --global npm@11.19.1
 
       - name: Install & Build Novashop Frontend
         if: inputs.service-type == 'react' || inputs.service-type == 'frontend'
@@ -232,6 +236,10 @@ jobs:
           node-version: '24.15'
           cache: 'npm'
           cache-dependency-path: ${{ inputs.service-dir }}/package-lock.json
+
+      - name: Pin npm for Fulfillment
+        if: inputs.service-type == 'nestjs'
+        run: npm install --global npm@12.2.1
 
       - name: Install & Run NestJS Tests with Coverage
         if: inputs.service-type == 'nestjs'
@@ -1027,23 +1035,9 @@ jobs:
               argocd app wait "$APP" --health --timeout 300 --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_TOKEN" "${TLS_FLAGS[@]}"
               echo "Successfully synchronized and validated $APP via ArgoCD."
             done
-          elif command -v kubectl &> /dev/null && kubectl get nodes &> /dev/null; then
-            echo "Using direct cluster fallback for $TARGET_ENV..."
-            IMAGE_REF_ARGS=(--set "${HELM_KEY}.image.digest=" --set "${HELM_KEY}.image.tag=$PUBLISHED_TAG")
-            if [ -n "$IMAGE_DIGEST" ]; then
-              IMAGE_REF_ARGS=(--set "${HELM_KEY}.image.digest=$IMAGE_DIGEST")
-            fi
-            helm upgrade --install microservices ./deploy/helm/microservices-umbrella \
-              --namespace "$TARGET_NS" \
-              --create-namespace \
-              "${IMAGE_REF_ARGS[@]}" \
-              --set global.environment="$TARGET_ENV" \
-              --wait --timeout 5m \
-              --atomic \
-              --cleanup-on-fail
-            echo "Cluster deployment healthy in $TARGET_NS."
           else
-            echo "::notice::ArgoCD server not connected in this runner — GitOps delivery dispatched for [$APP_NAMES] (Tag: $PUBLISHED_TAG, Digest: $IMAGE_DIGEST)."
+            echo "::error::Argo CD is required for AWS application delivery; configure ARGOCD_SERVER and ARGOCD_AUTH_TOKEN. Direct Helm/kubectl deployment fallback is disabled to preserve GitOps ownership."
+            exit 1
           fi
 
   # Opt-in because the GitHub runner must have network access to the deployed app.
