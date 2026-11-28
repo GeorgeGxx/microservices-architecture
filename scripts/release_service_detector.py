@@ -116,7 +116,7 @@ def affected_services(paths: list[str]) -> list[str]:
         elif path == "pom.xml":
             selected.update(SPRING_SERVICES)
         elif path.startswith("deploy/helm/charts/"):
-            chart = path.split("/", 2)[2].split("/", 1)[0]
+            chart = PurePosixPath(path).parts[3] if len(PurePosixPath(path).parts) > 3 else ""
             if chart in RELEASE_SERVICES:
                 _add(selected, chart)
         elif path.startswith("deploy/helm/microservices-umbrella/") or path.startswith("deploy/helm/values/"):

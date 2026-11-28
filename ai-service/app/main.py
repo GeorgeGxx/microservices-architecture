@@ -212,7 +212,7 @@ async def chat_endpoint(
         )
     except Exception as e:
         logger.exception("Agent workflow error: %s", e)
-        raise HTTPException(status_code=500, detail="Agent workflow processing error. Check server logs for details.") from e
+        raise HTTPException(status_code=500, detail="Agent workflow error. Check server logs for details.") from e
 
 
 @app.get(
