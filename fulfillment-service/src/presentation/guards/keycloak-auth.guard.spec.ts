@@ -9,6 +9,7 @@ function encodeBase64Url(value: string | Buffer): string {
 describe('KeycloakAuthGuard', () => {
   const originalEnvironment = { ...process.env };
   const originalFetch = global.fetch;
+  let fetchCalls = 0;
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = publicKey.export({ format: 'jwk' });
 
@@ -31,13 +32,17 @@ describe('KeycloakAuthGuard', () => {
   }) as unknown as ExecutionContext;
 
   beforeEach(() => {
+    fetchCalls = 0;
     process.env.SECURITY_ENABLED = 'true';
     process.env.KEYCLOAK_ISSUER_URI = 'http://keycloak:8181/realms/microservices-realm/';
     process.env.KEYCLOAK_JWT_URI = 'http://keycloak.auth.svc.cluster.local:8181/realms/microservices-realm/protocol/openid-connect/certs';
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ keys: [{ kty: 'RSA', kid: 'test-key', n: jwk.n, e: jwk.e }] }),
-    }) as jest.Mock;
+    global.fetch = (async () => {
+      fetchCalls += 1;
+      return {
+        ok: true,
+        json: async () => ({ keys: [{ kty: 'RSA', kid: 'test-key', n: jwk.n, e: jwk.e }] }),
+      } as Response;
+    }) as typeof fetch;
   });
 
   afterAll(() => {
@@ -48,7 +53,7 @@ describe('KeycloakAuthGuard', () => {
   it('accepts a valid Keycloak token from an explicitly configured in-cluster endpoint', async () => {
     const guard = new KeycloakAuthGuard();
     await expect(guard.canActivate(createContext(`Bearer ${createToken()}`))).resolves.toBe(true);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(fetchCalls).toBe(1);
   });
 
   it('uses cached signing keys for subsequent requests', async () => {
@@ -56,20 +61,20 @@ describe('KeycloakAuthGuard', () => {
     const context = createContext(`Bearer ${createToken()}`);
     await guard.canActivate(context);
     await guard.canActivate(context);
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(fetchCalls).toBe(1);
   });
 
   it('rejects non-RS256 algorithms before fetching keys', async () => {
     const guard = new KeycloakAuthGuard();
     await expect(guard.canActivate(createContext(`Bearer ${createToken('HS256')}`))).rejects.toThrow(UnauthorizedException);
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(fetchCalls).toBe(0);
   });
 
   it('rejects an insecure JWKS URL for a non-local host', async () => {
     process.env.KEYCLOAK_JWT_URI = 'http://identity.example.com/certs';
     const guard = new KeycloakAuthGuard();
     await expect(guard.canActivate(createContext(`Bearer ${createToken()}`))).rejects.toThrow(/must use HTTPS/);
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(fetchCalls).toBe(0);
   });
 
   it('rejects missing bearer credentials', async () => {
