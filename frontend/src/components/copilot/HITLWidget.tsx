@@ -45,6 +45,49 @@ export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, canResolve, onR
     }
   };
 
+  let reviewContent: React.ReactNode;
+  if (resolved === 'APPROVE') {
+    reviewContent = (
+      <div className="flex items-center gap-2 text-xs font-medium py-1 px-2 rounded bg-slate-900 border border-slate-800">
+        <span className="text-emerald-400 flex items-center gap-1">
+          <CheckCircle className="h-3.5 w-3.5" /> Refund Approved by Store Supervisor
+        </span>
+      </div>
+    );
+  } else if (resolved === 'REJECT') {
+    reviewContent = (
+      <div className="flex items-center gap-2 text-xs font-medium py-1 px-2 rounded bg-slate-900 border border-slate-800">
+        <span className="text-rose-400 flex items-center gap-1">
+          <XCircle className="h-3.5 w-3.5" /> Refund Denied by Store Supervisor
+        </span>
+      </div>
+    );
+  } else if (canResolve) {
+    reviewContent = (
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => void handleAction('APPROVE')}
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition"
+        >
+          <CheckCircle className="h-3.5 w-3.5" />
+          Authorize Refund
+        </button>
+        <button
+          onClick={() => void handleAction('REJECT')}
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 border border-slate-700 text-slate-300 text-xs font-semibold transition"
+        >
+          <XCircle className="h-3.5 w-3.5" />
+          Reject
+        </button>
+      </div>
+    );
+  } else {
+    reviewContent = (
+      <output className="text-xs text-amber-200" aria-live="polite">
+        This request is awaiting review by a store administrator. Only an authorized administrator can approve or reject it.
+      </output>
+    );
+  }
   return (
     <div className="mt-3 p-3.5 rounded-xl border border-amber-500/40 bg-amber-950/20 text-slate-200">
       <div className="flex items-center gap-2 mb-2 text-amber-400 font-semibold text-xs sm:text-sm">
@@ -59,40 +102,7 @@ export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, canResolve, onR
         <div><span className="text-slate-400">Reason:</span> {payload.reason}</div>
       </div>
 
-      {resolved ? (
-        <div className="flex items-center gap-2 text-xs font-medium py-1 px-2 rounded bg-slate-900 border border-slate-800">
-          {resolved === 'APPROVE' ? (
-            <span className="text-emerald-400 flex items-center gap-1">
-              <CheckCircle className="h-3.5 w-3.5" /> Refund Approved by Store Supervisor
-            </span>
-          ) : (
-            <span className="text-rose-400 flex items-center gap-1">
-              <XCircle className="h-3.5 w-3.5" /> Refund Denied by Store Supervisor
-            </span>
-          )}
-        </div>
-      ) : canResolve ? (
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => void handleAction('APPROVE')}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition"
-          >
-            <CheckCircle className="h-3.5 w-3.5" />
-            Authorize Refund
-          </button>
-          <button
-            onClick={() => void handleAction('REJECT')}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 hover:text-rose-300 border border-slate-700 text-slate-300 text-xs font-semibold transition"
-          >
-            <XCircle className="h-3.5 w-3.5" />
-            Reject
-          </button>
-        </div>
-      ) : (
-        <p className="text-xs text-amber-200" role="status">
-          This request is awaiting review by a store administrator. Only an authorized administrator can approve or reject it.
-        </p>
-      )}
+      {reviewContent}
       {errorMsg && (
         <div className="mt-2 text-[11px] text-rose-400 font-mono">
           {errorMsg}
