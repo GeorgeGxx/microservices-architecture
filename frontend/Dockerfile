@@ -1,7 +1,10 @@
 # ---- Stage 1: Build React 19 SPA with Vite ----
 FROM node:24-alpine AS build
+ARG NPM_VERSION=11.19.1
 
 WORKDIR /app
+
+RUN npm install --global "npm@${NPM_VERSION}"
 
 # Copy package manifests first for optimal Docker layer caching
 COPY package*.json ./
