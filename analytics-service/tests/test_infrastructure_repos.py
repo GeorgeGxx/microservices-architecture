@@ -9,6 +9,8 @@ from app.infrastructure.repositories import (
 @pytest.mark.asyncio
 async def test_funnel_repository_save_event():
     mock_session = AsyncMock()
+    # AsyncSession.add is synchronous; keep only async I/O methods awaitable.
+    mock_session.add = MagicMock()
     repo = SqlAlchemyFunnelRepository(mock_session)
     event = FunnelEvent(
         event_type=EventType.CART_ADD,
@@ -36,6 +38,8 @@ async def test_funnel_repository_count_events_by_type():
 @pytest.mark.asyncio
 async def test_analytics_state_repository_record_completed_order():
     mock_session = AsyncMock()
+    # AsyncSession.add is synchronous; keep only async I/O methods awaitable.
+    mock_session.add = MagicMock()
     # 1. Existing order -> skip
     mock_existing_result = MagicMock()
     mock_existing_result.scalar_one_or_none.return_value = MagicMock()
