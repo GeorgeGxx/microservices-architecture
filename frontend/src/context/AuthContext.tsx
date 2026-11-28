@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { UserProfile } from '../types';
-import { initKeycloak, getUserProfile, login, logout } from '../services/keycloak';
+import { keycloak, initKeycloak, getUserProfile, login, logout } from '../services/keycloak';
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -23,16 +23,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let isActive = true;
+    const syncUser = () => {
+      if (isActive) setUser(getUserProfile());
+    };
+    const clearUser = () => {
+      if (isActive) setUser(null);
+    };
+
+    keycloak.onAuthSuccess = syncUser;
+    keycloak.onAuthRefreshSuccess = syncUser;
+    keycloak.onAuthLogout = clearUser;
+
     initKeycloak()
-      .then(() => {
-        setUser(getUserProfile());
-      })
+      .then(syncUser)
       .catch((err) => {
         console.error('Keycloak initialization failed:', err);
       })
       .finally(() => {
-        setIsLoading(false);
+        if (isActive) setIsLoading(false);
       });
+
+    return () => {
+      isActive = false;
+      if (keycloak.onAuthSuccess === syncUser) keycloak.onAuthSuccess = undefined;
+      if (keycloak.onAuthRefreshSuccess === syncUser) keycloak.onAuthRefreshSuccess = undefined;
+      if (keycloak.onAuthLogout === clearUser) keycloak.onAuthLogout = undefined;
+    };
   }, []);
 
   const contextValue = useMemo(

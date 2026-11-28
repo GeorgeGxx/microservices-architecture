@@ -7,7 +7,8 @@ const isLocalFrontend = isBrowser && localFrontendHosts.has(window.location.host
 
 function getKeycloakUrl(): string {
   if (!isBrowser) return 'http://localhost:8181';
-  if (isLocalFrontend) return `${window.location.protocol}//${window.location.hostname}:8181`;
+  // Keep one canonical issuer for both localhost and 127.0.0.1 storefront URLs.
+  if (isLocalFrontend) return `${window.location.protocol}//localhost:8181`;
   return window.location.origin;
 }
 
@@ -23,6 +24,7 @@ const keycloakConfig = {
 export const keycloak = isBrowser ? new Keycloak(keycloakConfig) : ({} as Keycloak);
 
 let isInitialized = false;
+let initializationInProgress: Promise<boolean> | null = null;
 let tokenRefreshInProgress: Promise<boolean> | null = null;
 const TOKEN_REFRESH_TIMEOUT_MS = 10_000;
 
@@ -59,21 +61,31 @@ export async function getValidAccessToken(fallbackToken?: string): Promise<strin
 
 export async function initKeycloak(): Promise<boolean> {
   if (isInitialized) return keycloak.authenticated || false;
+  if (initializationInProgress) return initializationInProgress;
 
-  try {
-    const authenticated = await keycloak.init({
-      onLoad: 'check-sso',
-      silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
-      pkceMethod: 'S256',
-      checkLoginIframe: false,
+  initializationInProgress = Promise.resolve()
+    .then(() =>
+      keycloak.init({
+        onLoad: 'check-sso',
+        silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
+        pkceMethod: 'S256',
+        checkLoginIframe: false,
+      })
+    )
+    .then((authenticated) => {
+      isInitialized = true;
+      return authenticated;
+    })
+    .catch((err: unknown) => {
+      // A failed initialization must remain retryable when the user starts login.
+      console.warn('Keycloak SSO initialization failed:', err);
+      return false;
+    })
+    .finally(() => {
+      initializationInProgress = null;
     });
-    isInitialized = true;
-    return authenticated;
-  } catch (err) {
-    console.warn('Keycloak SSO initialization bypassed or offline:', err);
-    isInitialized = true;
-    return false;
-  }
+
+  return initializationInProgress;
 }
 
 export function getUserProfile(): UserProfile | null {
@@ -99,6 +111,9 @@ export function getUserProfile(): UserProfile | null {
 
 export async function login(): Promise<void> {
   try {
+    // Login must remain an explicit redirect even when the background
+    // check-sso initialization is still pending or failed. Waiting on that
+    // optional session check can make the user's click appear to do nothing.
     await keycloak.login({
       redirectUri: window.location.href,
     });

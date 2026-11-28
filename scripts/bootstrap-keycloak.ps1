@@ -267,7 +267,9 @@ if (-not $clients -or $clients.Count -eq 0) {
         enabled = $true
         publicClient = $true
         redirectUris = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
-        webOrigins = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*", "+")
+        # Keycloak CORS web origins must match the browser origin exactly; the
+        # port wildcard supported by redirect URIs is not valid for webOrigins.
+        webOrigins = @("http://localhost:5173", "http://127.0.0.1:5173", "http://192.168.49.2:5173")
         protocol = "openid-connect"
         standardFlowEnabled = $true
         directAccessGrantsEnabled = $true
@@ -281,7 +283,9 @@ if (-not $clients -or $clients.Count -eq 0) {
         enabled = $true
         publicClient = $true
         redirectUris = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
-        webOrigins = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*", "+")
+        # Keycloak CORS web origins must match the browser origin exactly; the
+        # port wildcard supported by redirect URIs is not valid for webOrigins.
+        webOrigins = @("http://localhost:5173", "http://127.0.0.1:5173", "http://192.168.49.2:5173")
         protocol = "openid-connect"
         standardFlowEnabled = $true
         directAccessGrantsEnabled = $true
@@ -289,6 +293,15 @@ if (-not $clients -or $clients.Count -eq 0) {
     Invoke-KeycloakAdmin -Method Put -Uri "$KeycloakUrl/admin/realms/$Realm/clients/$fcId" -Body $frontendClient
     Write-Host "  [OK] Public client microservices_frontend updated with flexible origins and redirect URIs." -ForegroundColor DarkGray
 }
+
+$expectedFrontendOrigins = @("http://localhost:5173", "http://127.0.0.1:5173", "http://192.168.49.2:5173")
+$verifiedFrontendClient = Invoke-KeycloakAdmin -Method Get -Uri "$KeycloakUrl/admin/realms/$Realm/clients?clientId=microservices_frontend"
+$actualFrontendOrigins = @($verifiedFrontendClient[0].webOrigins | Sort-Object)
+$sortedExpectedFrontendOrigins = @($expectedFrontendOrigins | Sort-Object)
+if (Compare-Object -ReferenceObject $sortedExpectedFrontendOrigins -DifferenceObject $actualFrontendOrigins) {
+    throw "Keycloak frontend CORS origins do not match the supported local storefront origins."
+}
+Write-Host "  [OK] Verified exact CORS origins for the local storefront." -ForegroundColor Green
 
 # Backend Confidential Client (with Service Accounts enabled for S2S Client Credentials)
 $clients = Invoke-KeycloakAdmin -Method Get -Uri "$KeycloakUrl/admin/realms/$Realm/clients?clientId=microservices_client"

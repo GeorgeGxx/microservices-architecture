@@ -252,3 +252,4 @@ mlops:
 configMap:
   data:
     HIBERNATE_DDL_AUTO: "update"
+    KEYCLOAK_ISSUER_URI: "http://localhost:8181/realms/microservices-realm"

@@ -397,6 +397,7 @@ services:
     environment:
       INVENTORY_SERVICE_URI: ${INVENTORY_SERVICE_URI:-http://inventory-service:8001}
       PRODUCTS_SERVICE_URI: ${PRODUCTS_SERVICE_URI:-http://products-service:8004}
+      KEYCLOAK_TOKEN_URI: "http://keycloak:${KEYCLOAK_PORT:-8181}/realms/microservices-realm/protocol/openid-connect/token"
       HIBERNATE_DDL_AUTO: ${HIBERNATE_DDL_AUTO:-validate}
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
@@ -483,6 +484,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: ${PAYMENTS_POSTGRES_DB:-ms_payments}
       DB_SSLMODE: disable
+      KEYCLOAK_ISSUER_URI: "${KEYCLOAK_PUBLIC_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8181}/realms/microservices-realm}"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_ORDERS_TOPIC: orders-topic
       KAFKA_PAYMENTS_TOPIC: payments-topic
@@ -547,6 +549,7 @@ services:
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: ${FULFILLMENT_POSTGRES_DB:-ms_fulfillment}
+      KEYCLOAK_ISSUER_URI: "${KEYCLOAK_PUBLIC_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8181}/realms/microservices-realm}"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_PAYMENTS_TOPIC: payments-topic
       KAFKA_ORDERS_TOPIC: orders-topic
@@ -975,7 +978,7 @@ services:
       KEYCLOAK_CLIENT_SECRET: "${KEYCLOAK_CLIENT_SECRET:-}"
       KEYCLOAK_ADMIN: "${KEYCLOAK_ADMIN:-admin}"
       KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-}"
-      KEYCLOAK_ISSUER_URI: "${KEYCLOAK_ISSUER_URI:-http://keycloak:8181/realms/microservices-realm}"
+      KEYCLOAK_ISSUER_URI: "${KEYCLOAK_PUBLIC_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8181}/realms/microservices-realm}"
       KEYCLOAK_JWT_URI: "${KEYCLOAK_JWT_URI:-http://keycloak:8181/realms/microservices-realm/protocol/openid-connect/certs}"
       GF_SECURITY_ADMIN_PASSWORD: "${GF_SECURITY_ADMIN_PASSWORD:-}"
       GLITCHTIP_SECRET_KEY: "${GLITCHTIP_SECRET_KEY:-}"
@@ -1064,7 +1067,7 @@ services:
       - APP_ENV=${AI_APP_ENV:-production}
       - PORT=8010
       - SECURITY_ENABLED=${AI_SECURITY_ENABLED:-true}
-      - KEYCLOAK_ISSUER=${KEYCLOAK_ISSUER_URI:-http://localhost:8181/realms/microservices-realm}
+      - KEYCLOAK_ISSUER=${KEYCLOAK_PUBLIC_ISSUER_URI:-http://localhost:${KEYCLOAK_PORT:-8181}/realms/microservices-realm}
       - KEYCLOAK_JWKS_URI=${KEYCLOAK_JWT_URI:-http://keycloak:8181/realms/microservices-realm/protocol/openid-connect/certs}
       - LLM_PROVIDER=ollama
       - OLLAMA_BASE_URL=http://ollama:11434
