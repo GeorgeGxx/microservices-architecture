@@ -4,6 +4,7 @@ import { HITLWidget } from './HITLWidget';
 import { useCart } from '../../context/CartContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
+import { getValidAccessToken } from '../../services/keycloak';
 import { fetchDemandForecast } from '../../services/demandForecast';
 
 interface Message {
@@ -152,9 +153,10 @@ export const AICopilot: React.FC = () => {
     setIsLoading(true);
 
     try {
+      const token = await getValidAccessToken();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (user?.token) {
-        headers['Authorization'] = `Bearer ${user.token}`;
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
       }
 
       const res = await fetch('/api/ai/chat', {

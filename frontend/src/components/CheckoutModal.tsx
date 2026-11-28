@@ -8,6 +8,7 @@ import { CheckoutStateMachine, CheckoutStep } from '../application/use-cases/Che
 import { Order } from '../types';
 import { getOrderStatusNotificationCopy } from '../utils/orderNotificationCopy';
 import { recordFunnelTelemetry } from '../services/api';
+import { getValidAccessToken } from '../services/keycloak';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -190,9 +191,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
         };
 
         try {
+          const token = await getValidAccessToken();
+          const paymentHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (token) {
+            paymentHeaders['Authorization'] = `Bearer ${token}`;
+          }
           await fetch('/api/v1/payments/process', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: paymentHeaders,
             body: JSON.stringify(declinePayload),
           });
         } catch (fetchErr) {

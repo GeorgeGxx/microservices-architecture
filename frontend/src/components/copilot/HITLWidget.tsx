@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getValidAccessToken } from '../../services/keycloak';
 
 interface HITLWidgetProps {
   payload: {
@@ -20,9 +21,10 @@ export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, onResolved }) =
   const handleAction = async (action: 'APPROVE' | 'REJECT') => {
     setErrorMsg(null);
     try {
+      const token = await getValidAccessToken();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (user?.token) {
-        headers['Authorization'] = `Bearer ${user.token}`;
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
       }
 
       const res = await fetch('/api/ai/hitl/approve', {
