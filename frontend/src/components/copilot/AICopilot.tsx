@@ -6,6 +6,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 import { getValidAccessToken } from '../../services/keycloak';
 import { fetchDemandForecast } from '../../services/demandForecast';
+import type { UserProfile } from '../../types';
 
 interface Message {
   id: string;
@@ -16,6 +17,16 @@ interface Message {
   hitlPending?: boolean;
   hitlPayload?: any;
 }
+
+const createWelcomeMessage = (user: UserProfile | null): Message => ({
+  id: 'welcome',
+  sender: 'agent',
+  content: user?.isAdmin
+    ? `Welcome, Administrator **${user.username}**! 🛡️\n\nAI Copilot is operating in **Admin Mode**. You can use it to:\n- 🔍 **Get catalog recommendations** with verified availability when inventory is reachable\n- 📦 **Look up orders and shipments** by order ID or carrier tracking number\n- 🛡️ **Review store return, warranty, and refund policies**\n- 💰 **Submit refund requests** for supervisor review when required\n- 📈 **Open the seven-day demand forecast** from the dedicated shortcut`
+    : 'Hello! I am your AI Shopping Copilot powered by **LangGraph** and **MCP**.\n\nI can help you with:\n- 📦 **Order & Shipment Tracking** (by Order UUID, ID, or Carrier code)\n- 🔍 **Product Catalog Recommendations via RAG**\n- 🛡️ **Store Return & Warranty Policies**\n- 💰 **Refund requests** (with supervisor approval when required)',
+  agentName: user?.isAdmin ? 'Enterprise Supervisor Router' : 'Supervisor Router',
+  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+});
 
 export const AICopilot: React.FC = () => {
   const { user } = useAuth();
@@ -32,20 +43,19 @@ export const AICopilot: React.FC = () => {
     }
   });
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      sender: 'agent',
-      content: user?.isAdmin
-        ? `Welcome, Administrator **${user.username}**! 🛡️\n\nAI Copilot is operating in **Admin Mode**. You can use it to:\n- 🔍 **Get catalog recommendations** with verified availability when inventory is reachable\n- 📦 **Look up orders and shipments** by order ID or carrier tracking number\n- 🛡️ **Review store return, warranty, and refund policies**\n- 💰 **Submit refund requests** for supervisor review when required\n- 📈 **Open the seven-day demand forecast** from the dedicated shortcut`
-        : 'Hello! I am your AI Shopping Copilot powered by **LangGraph** and **MCP** tools.\n\nI can help you with:\n- 📦 **Order & Shipment Tracking** (by Order UUID, ID, or Carrier code)\n- 🔍 **Product Catalog Recommendations via RAG**\n- 🛡️ **Store Return & Warranty Policies**\n- 💰 **Automated & Supervisor-Approved Refunds**',
-      agentName: user?.isAdmin ? 'Enterprise Supervisor Router' : 'Supervisor Router',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>(() => [createWelcomeMessage(user)]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const userIdentity = `${user?.username ?? 'guest'}:${user?.isAdmin ? 'admin' : 'customer'}`;
+  const previousUserIdentity = useRef(userIdentity);
+
+  useEffect(() => {
+    if (previousUserIdentity.current === userIdentity) return;
+    previousUserIdentity.current = userIdentity;
+    setMessages([createWelcomeMessage(user)]);
+    setInput('');
+  }, [user, userIdentity]);
 
   const handleDemandForecast = async () => {
     if (isLoading) return;
@@ -225,14 +235,14 @@ export const AICopilot: React.FC = () => {
     ? [
         { label: '📈 Demand Forecast', prompt: 'Show the latest seven-day demand forecast and active MLflow run.', action: 'forecast' },
         { label: '💻 Recommend Laptop', prompt: 'Recommend a laptop for software development and confirm its current availability.' },
-        { label: '📦 Track an Order', prompt: 'Track an order using its order ID or carrier tracking number.' },
+        { label: '📦 Track an Order', prompt: 'Help me track an order. Ask me for its order ID or carrier tracking number if I have not provided one.' },
         { label: '🛡️ Store Policies', prompt: 'Summarize the store’s return, warranty, and refund policies.' }
       ]
     : [
-        { label: '📦 Track an Order', prompt: 'Track my order using its order ID or carrier tracking number.' },
+        { label: '📦 Track an Order', prompt: 'Help me track an order. Ask me for its order ID or carrier tracking number if I have not provided one.' },
         { label: '💻 Recommend Laptop', prompt: 'Recommend a high-performance laptop for software development and design.' },
         { label: '🛡️ Return Policies', prompt: 'What are the return, warranty, and refund policies of the store?' },
-        { label: '💳 Request Refund', prompt: 'I would like to request a refund for an order.' }
+        { label: '💳 Request Refund', prompt: 'I want to request a refund. Ask me for the order ID and exact amount, and do not submit it until both are provided.' }
       ];
 
   return (
@@ -379,7 +389,7 @@ export const AICopilot: React.FC = () => {
                   <div className="whitespace-pre-wrap">{msg.content}</div>
 
                   {msg.hitlPending && msg.hitlPayload && (
-                    <HITLWidget payload={msg.hitlPayload} onResolved={handleHITLResolved} />
+                    <HITLWidget payload={msg.hitlPayload} canResolve={Boolean(user?.isAdmin)} onResolved={handleHITLResolved} />
                   )}
 
                   <div className="mt-1 text-[9px] text-right opacity-50">

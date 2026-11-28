@@ -9,10 +9,11 @@ interface HITLWidgetProps {
     amount: number;
     reason: string;
   };
+  canResolve: boolean;
   onResolved: (ticketId: string, action: 'APPROVE' | 'REJECT') => void;
 }
 
-export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, onResolved }) => {
+export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, canResolve, onResolved }) => {
   const [resolved, setResolved] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, onResolved }) =
             </span>
           )}
         </div>
-      ) : (
+      ) : canResolve ? (
         <div className="flex items-center gap-2">
           <button
             onClick={() => void handleAction('APPROVE')}
@@ -87,6 +88,10 @@ export const HITLWidget: React.FC<HITLWidgetProps> = ({ payload, onResolved }) =
             Reject
           </button>
         </div>
+      ) : (
+        <p className="text-xs text-amber-200" role="status">
+          This request is awaiting review by a store administrator. Only an authorized administrator can approve or reject it.
+        </p>
       )}
       {errorMsg && (
         <div className="mt-2 text-[11px] text-rose-400 font-mono">

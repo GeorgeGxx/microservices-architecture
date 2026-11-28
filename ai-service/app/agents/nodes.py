@@ -12,6 +12,22 @@ from app.tools.mcp_server import EcommerceMCPServer
 from app.config import settings
 
 logger = logging.getLogger("ai_agents")
+PENDING_REFUND_MARKER = "To continue this refund request,"
+
+
+def _is_pending_refund_follow_up(messages: List[Any]) -> bool:
+    if len(messages) < 2 or not isinstance(messages[-2], AIMessage):
+        return False
+    return PENDING_REFUND_MARKER in str(messages[-2].content)
+
+
+def _previous_order_id(messages: List[Any]) -> Optional[str]:
+    for message in reversed(messages[:-1]):
+        if isinstance(message, HumanMessage):
+            order_id = _extract_order_or_tracking_id(str(message.content))
+            if order_id:
+                return order_id
+    return None
 
 
 def supervisor_router_node(state: EcommerceAgentState) -> Dict[str, Any]:
@@ -22,7 +38,9 @@ def supervisor_router_node(state: EcommerceAgentState) -> Dict[str, Any]:
     last_user_msg = messages[-1].content.lower()
     user_role = state.get("user_role", "customer")
 
-    if user_role == "admin" and any(k in last_user_msg for k in ["admin", "telemetry", "metric", "forecast", "pronostico", "stock global", "inventario global", "hitl", "supervis", "microservice", "health", "system", "audit"]):
+    if _is_pending_refund_follow_up(messages):
+        intent = "order_support"
+    elif user_role == "admin" and any(k in last_user_msg for k in ["admin", "telemetry", "metric", "forecast", "pronostico", "stock global", "inventario global", "hitl", "supervis", "microservice", "health", "system", "audit"]):
         intent = "admin_ops"
     elif any(k in last_user_msg for k in ["policy", "policies", "return policy", "refund policy", "refund policies", "return window", "warranty", "guarantee", "garantia", "garantía", "store rules", "politica", "política", "políticas", "plazo"]):
         intent = "policy_faq"
@@ -334,9 +352,20 @@ async def _handle_refund_flow(
     user_role: str = "customer",
     username: str = "guest"
 ) -> Dict[str, Any]:
-    if not order_id:
+    amount_match = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)", user_msg)
+    if not amount_match:
+        amount_match = re.search(r"\b(\d+(?:\.\d{1,2})?)\s*(?:usd|dollars|dolares)\b", user_msg, re.IGNORECASE)
+
+    if not order_id or not amount_match:
+        missing_details = []
+        if not order_id:
+            missing_details.append("your **Order ID** (e.g., `ORD-1001`)")
+        if not amount_match:
+            missing_details.append("the **exact refund amount** (e.g., `$25.00`)")
+        details = " and ".join(missing_details)
         reply_text = (
-            "To process a refund or return request, please provide your **Order ID** (e.g., `ORD-1001` or `ORD-1002`)."
+            f"{PENDING_REFUND_MARKER} please provide {details}. "
+            "I will not submit the request until both details are available."
         )
         return {
             "messages": [AIMessage(content=reply_text)],
@@ -351,10 +380,7 @@ async def _handle_refund_flow(
         if lookup.get("success") and "data" in lookup and "order_id" in lookup["data"]:
             resolved_order_id = lookup["data"]["order_id"]
 
-    amount_match = re.search(r"\$\s*(\d+(?:\.\d{1,2})?)", user_msg)
-    if not amount_match:
-        amount_match = re.search(r"\b(\d+(?:\.\d{1,2})?)\s*(?:usd|dollars|dolares)\b", user_msg, re.IGNORECASE)
-    amount = float(amount_match.group(1)) if amount_match else 75.00
+    amount = float(amount_match.group(1))
 
     tool_result = await EcommerceMCPServer.call_tool("request_refund", {
         "order_id": resolved_order_id,
@@ -402,9 +428,12 @@ async def order_support_node(state: EcommerceAgentState) -> Dict[str, Any]:
     username = state.get("username", "guest")
 
     order_id = _extract_order_or_tracking_id(user_msg)
+    pending_refund = _is_pending_refund_follow_up(messages)
+    if pending_refund and not order_id:
+        order_id = _previous_order_id(messages)
     is_refund = any(w in user_msg.lower() for w in ["refund", "reembolso", "devolver", "return", "cancel"])
 
-    if is_refund:
+    if is_refund or pending_refund:
         return await _handle_refund_flow(order_id, user_msg, user_role=user_role, username=username)
 
     # Order details lookup
