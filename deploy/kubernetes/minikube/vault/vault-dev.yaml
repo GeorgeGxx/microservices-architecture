@@ -77,6 +77,8 @@ spec:
         runAsNonRoot: true
         runAsUser: 100
         fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: vault
           image: hashicorp/vault:2.2.0

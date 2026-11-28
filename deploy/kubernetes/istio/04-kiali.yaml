@@ -215,6 +215,8 @@ spec:
       serviceAccountName: kiali
       securityContext:
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: kiali
           image: quay.io/kiali/kiali:v2.33.0

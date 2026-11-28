@@ -18,6 +18,7 @@ id = "generic-api-key"
   condition = "AND"
   paths = [
     '''(^|/)cosmo-router/execution-config\.json$''',
+    '''(^|/)helm/charts/cosmo-router/files/execution-config\.json$''',
     '''(^|/)deploy/helm/charts/cosmo-router/files/execution-config\.json$'''
   ]
   regexes = [

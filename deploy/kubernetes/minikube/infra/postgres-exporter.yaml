@@ -44,6 +44,8 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres-exporter
           image: prometheuscommunity/postgres-exporter:v0.20.1

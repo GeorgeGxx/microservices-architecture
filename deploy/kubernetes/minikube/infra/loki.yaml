@@ -39,6 +39,13 @@ data:
       reject_old_samples_max_age: 168h
 ---
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loki
+  namespace: observability
+automountServiceAccountToken: false
+---
+apiVersion: v1
 kind: Service
 metadata:
   name: loki
@@ -78,12 +85,15 @@ spec:
       labels:
         app: loki
     spec:
+      serviceAccountName: loki
       automountServiceAccountToken: false
       securityContext:
         fsGroup: 10001
         runAsUser: 10001
         runAsGroup: 10001
         runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: loki
           image: grafana/loki:3.7.8
