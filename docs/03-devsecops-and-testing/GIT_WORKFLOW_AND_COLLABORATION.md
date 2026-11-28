@@ -9,7 +9,7 @@
 
 ## 🎯 Architecture Overview & Branching Model
 
-This microservices repository adopts a **Hybrid Trunk-Based with Environment Promotion** model (tailored for multi-cloud DevSecOps and Kubernetes GitOps). This architecture balances rapid developer iteration with strict security, automated testing gates, and declarative continuous deployment:
+This microservices repository adopts a **Hybrid Trunk-Based with Environment Promotion** model (tailored for AWS DevSecOps and Kubernetes GitOps). This architecture balances rapid developer iteration with strict security, automated testing gates, and declarative continuous deployment:
 
 ```mermaid
 gitGraph
@@ -37,9 +37,9 @@ gitGraph
 | Git Branch | Target Environment | Kubernetes Namespace | Target Clouds / Clusters | Primary Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
 | **`feature/*`**, **`fix/*`** | Local Workspace | N/A | Local Docker / Minikube | Isolated unit work, feature prototyping, local tests. |
-| **`develop`** | **`dev`** | `dev` | • Minikube (Local)<br/>• AWS EKS Dev<br/>• Azure AKS Dev<br/>• GCP GKE Dev | **Integration Trunk:** Continuous integration, daily developer merges, automated ArgoCD sync, rapid feedback. |
-| **`staging`** | **`staging`** | `staging` | • AWS EKS Staging<br/>• Azure AKS Staging<br/>• GCP GKE Staging | **Quality & Security Gate:** Medium-performance tier (2 replicas), Newman API suite, Cypress E2E, k6 load testing, OWASP ZAP DAST. |
-| **`master`** | **`production`** | `production` | • AWS EKS Prod<br/>• Azure AKS Prod<br/>• GCP GKE Prod | **Production Release:** High-availability HA tier (3-10 HPA replicas), Istio Canary traffic routing (90/10), Cloud Armor/WAF. |
+| **`develop`** | **`dev`** | `dev` | • Minikube (Local)<br/>• AWS EKS Dev target (gated) | **Integration Trunk:** Continuous integration, daily developer merges, automated ArgoCD sync, rapid feedback. |
+| **`staging`** | **`staging`** | `staging` | • AWS EKS Staging target (gated) | **Quality & Security Gate:** Medium-performance tier (2 replicas), Newman API suite, Cypress E2E, k6 load testing, OWASP ZAP DAST. |
+| **`master`** | **`production`** | `production` | • AWS EKS Production target (gated) | **Production Release:** High-availability HA tier (3-10 HPA replicas), Istio Canary traffic routing (90/10), AWS WAF. |
 
 ---
 
@@ -98,7 +98,7 @@ git rebase origin/develop
 ### 🚫 The Golden Rule of Shared Branches
 > **NEVER execute `git reset --hard` followed by a `git push --force` on shared collaboration branches (`develop`, `staging`, `master`).**
 
-On GitHub, Azure DevOps, and Bitbucket, configure branch protection rules for `develop`, `staging`, and `master`:
+On GitHub, configure branch protection rules for `develop`, `staging`, and `master`:
 1. **Require pull request reviews** before merging (minimum 1 peer review).
 2. **Require status checks to pass** before merging (CI tests, Trivy, Gitleaks).
 3. **Do not allow bypassing the above settings**.

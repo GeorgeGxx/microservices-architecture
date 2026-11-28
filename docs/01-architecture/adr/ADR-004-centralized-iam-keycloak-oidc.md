@@ -42,7 +42,7 @@ We need a centralized Identity & Access Management (IAM) solution that provides:
 | :--- | :---: | :---: | :---: | :---: |
 | **Security Standards (PKCE, JWKS, OIDC)** | 5 | 0 (Baseline: high risk) | **+1** (Certified OIDC provider) | +1 (Certified OIDC) |
 | **Decentralized JWKS Verification** | 5 | 0 (Baseline) | **+1** (Standard JWKS endpoint) | +1 (Standard JWKS) |
-| **Multi-Cloud & Zero-Cost Local Dev** | 4 | 0 (Baseline) | **+1** (Runs locally in Minikube/Docker) | -1 (Cloud dependent / paid tier) |
+| **AWS & Zero-Cost Local Dev** | 4 | 0 (Baseline) | **+1** (Runs locally in Minikube/Docker) | -1 (Cloud dependent / paid tier) |
 | **RBAC & Multi-Tenant Order Isolation** | 4 | 0 (Baseline) | **+1** (Built-in roles `ROLE_USER`, `ROLE_ADMIN`) | +1 (Supported) |
 | **Maintenance & Patching** | 3 | 0 (Baseline: ongoing custom code) | **+1** (Open-source Red Hat governance) | +1 (Zero maintenance SaaS) |
 | **Weighted Total** | - | **0.00** | **+21 (WINNER)** | +13.00 |

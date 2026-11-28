@@ -107,7 +107,7 @@ flowchart TD
     subgraph Phase4 ["4. Progressive Production Delivery & Policy Gates"]
         GITOPS_PROD["🚀 GitOps Release to Production<br/>• ArgoCD sync with Git tag vX.Y.Z<br/>• OPA Gatekeeper Admission Controller"]:::ops
         CANARY["🔀 Progressive Canary Traffic Shift<br/>• Istio Service Mesh (10% -> 50% -> 100%)<br/>• Automated SLO error budget monitoring"]:::ops
-        PROD_LIVE["🌐 Live Multi-Cloud Cluster<br/>• Zero-Trust mTLS encryption<br/>• Keycloak JWT & Sealed Secrets/Vault"]:::ops
+        PROD_LIVE["🌐 AWS EKS target (gated)<br/>• Zero-Trust mTLS encryption<br/>• Keycloak JWT & Sealed Secrets/Vault"]:::ops
         DoD3(["🔴 DoD Level 3 Gate (Production Verification)<br/>• Zero SLO regression during Canary<br/>• Verified automated rollback plan"]):::gate
 
         UAT --> GITOPS_PROD
@@ -195,7 +195,7 @@ sequenceDiagram
 
 ## 📊 Comprehensive DevSecOps RACI Matrix
 
-The following RACI matrix specifies organizational accountability across the multi-cloud platform:
+The following RACI matrix specifies organizational accountability across the AWS platform:
 - **R (Responsible):** The role that executes the task.
 - **A (Accountable):** The individual with final approval and veto authority (only one `A` per activity).
 - **C (Consulted):** Subject matter expert providing inputs, review, or validation.
@@ -258,7 +258,7 @@ classDiagram
     }
     class DevOpsEngineer {
         +MaintainCI_CDPipelines()
-        +ProvisionMultiCloudIaC()
+        +ProvisionAWSIaC()
         +ManageHelmReleases()
     }
     class SREEngineer {
@@ -281,9 +281,9 @@ classDiagram
 ```
 
 ### 1. Platform / DevOps Engineer
-- **Mission:** Build and maintain immutable, self-healing multi-cloud infrastructure and high-velocity CI/CD delivery pipelines.
+- **Mission:** Build and maintain immutable, self-healing AWS infrastructure and high-velocity CI/CD delivery pipelines.
 - **Key Responsibilities:**
-  - Maintain Terraform code across Minikube, AWS EKS, Azure AKS, and GCP GKE.
+  - Maintain Terraform code across Minikube, AWS EKS, AWS EKS.
   - Standardize Helm charts, KEDA scaling policies, and Istio service mesh configs.
   - Empower developers with automated, platform-specific local tooling (`platform-minikube.ps1`).
 

@@ -15,7 +15,7 @@ spec:
   type: graphql
   lifecycle: production
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
   definition:
     $text: ../../cosmo-router/supergraph.yaml
 ---
@@ -326,7 +326,7 @@ metadata:
 spec:
   type: database
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -342,7 +342,7 @@ metadata:
 spec:
   type: messaging-cluster
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -357,7 +357,7 @@ metadata:
 spec:
   type: cache
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -373,7 +373,7 @@ metadata:
 spec:
   type: identity-provider
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -389,7 +389,7 @@ metadata:
 spec:
   type: secret-manager
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -404,7 +404,7 @@ metadata:
 spec:
   type: gitops-controller
   owner: group:devops-engineers
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -423,7 +423,7 @@ metadata:
 spec:
   type: observability-platform
   owner: group:devops-engineers
-  system: multi-cloud-platform-system
+  system: aws-platform-system
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -438,4 +438,4 @@ metadata:
 spec:
   type: database-cache
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system

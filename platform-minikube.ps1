@@ -1547,7 +1547,7 @@ function Invoke-UnifiedPlatformVerify {
 
     Write-Host "================================================================================" -ForegroundColor Cyan
     if ($isCloud) {
-        Write-Host "☁️ MULTI-CLOUD + ISTIO VALIDATION: $Mode" -ForegroundColor Cyan
+        Write-Host "☁️ AWS + ISTIO VALIDATION: $Mode" -ForegroundColor Cyan
     } else {
         Write-Host "🔍 LOCAL PLATFORM VERIFICATION: Minikube + Istio" -ForegroundColor Cyan
     }

@@ -1,6 +1,6 @@
 # ==============================================================================
 # 🛡️ Velero Server v1.18.3 Helm Values Manifest
-# Enterprise Multi-Cloud Disaster Recovery & Stateful Volume Backup
+# Enterprise AWS Disaster Recovery & Stateful Volume Backup
 # ==============================================================================
 image:
   repository: velero/velero

@@ -33,7 +33,7 @@ The platform orchestrator (`platform-minikube.ps1`) integrates an automated tool
 | **Runtime & Engines** | `mvn` (Maven) | 3.9+ | `Apache.Maven` | Multi-module Java reactor build (`platform-minikube.ps1 test`). |
 | **Runtime & Engines** | `node` & `npm` / `npx` | 24.15+ LTS | `OpenJS.NodeJS.LTS` | Fulfillment (NestJS 12 / TypeScript 7 requires Node >=24.11), React 19 + Vite, and Cosmo Router composition. |
 | **Runtime & Engines** | `python` (`python3`) | 3.11+ | `Python.Python.3.11` | Platform orchestrator test suites and tools (`platform-minikube.ps1`), MLOps, FinOps. |
-| **Runtime & Engines** | `pwsh` | 7.4+ | `Microsoft.PowerShell` | Master orchestrator CLI execution (`platform-minikube.ps1`, `platform-multicloud.ps1`). |
+| **Runtime & Engines** | `pwsh` | 7.4+ | `Microsoft.PowerShell` | Master orchestrator CLI execution (`platform-minikube.ps1`). |
 | **Runtime & Engines** | `git` | 2.40+ | `Git.Git` | Distributed version control, secret diff scanning, GitOps ArgoCD tracking. |
 | **Kubernetes & Mesh** | `minikube` | 1.39.0+ | `Kubernetes.minikube` | Local single-node Kubernetes cluster hypervisor and driver. |
 | **Kubernetes & Mesh** | `kubectl` | 1.32.0+ | `Kubernetes.kubectl` | Kubernetes cluster control plane administration and manifest application. |
@@ -42,11 +42,11 @@ The platform orchestrator (`platform-minikube.ps1`) integrates an automated tool
 | **Kubernetes & Mesh** | `cloudflared` | 2026.9.1+ | `Cloudflare.cloudflared` | Secure Zero-Trust edge tunneling for remote DAST, Newman, and webhook drills. |
 | **DevSecOps & Security** | `gitleaks` | 8.24.0+ | `Gitleaks.Gitleaks` | Shift-left secret detection in commits and working trees (`platform-minikube.ps1 security-scan`). |
 | **DevSecOps & Security** | `trivy` | 0.60.0+ | `AquaSecurity.Trivy` | Comprehensive vulnerability and misconfiguration scanner for containers and Helm charts. |
-| **DevSecOps & Security** | `tflint` | 0.55.0+ | `TerraformLinters.tflint` | Static analysis framework and lint rule linter for Terraform multi-cloud modules. |
+| **DevSecOps & Security** | `tflint` | 0.55.0+ | `TerraformLinters.tflint` | Static analysis framework and lint rule linter for the AWS Terraform roots. |
 | **DevSecOps & Security** | `cosign` | 2.4.0+ | `Sigstore.Cosign` | Verifies the signed supply-chain manifest against `cosign.pub`; pipeline-built images are not individually signed yet. |
 | **DevSecOps & Security** | `conftest` | 0.56.0+ | `Scoop: conftest` | Open Policy Agent (OPA) Rego policy enforcement on rendered Helm templates. |
 | **DevSecOps & Security** | `vault` CLI | 1.18.0+ | `Hashicorp.Vault` | HashiCorp Vault administrative client (KV-v2 secrets engine, PKI mTLS CA certificates). |
-| **IaC & FinOps** | `terraform` | 1.16.2+ | `Hashicorp.Terraform` | Multi-cloud Infrastructure as Code engine (Local Minikube, AWS, Azure, GCP). |
+| **IaC & FinOps** | `terraform` | 1.16.2+ | `Hashicorp.Terraform` | Infrastructure as Code engine for AWS and local Minikube. |
 | **IaC & FinOps** | `dot` (Graphviz) | 12.0.0+ | `Graphviz.Graphviz` | Dependency graph visualizer (`terraform graph \| dot -Tpng -o graph.png`). |
 | **IaC & FinOps** *(Optional)* | `kubectl-cost` | Latest | `Krew: cost` | Live Kubernetes workload-cost queries through OpenCost (`kubectl cost ... --opencost`). |
 
@@ -90,7 +90,7 @@ You can audit and automatically install all missing developer tools with a singl
 The Minikube entrypoint audits the local developer and deployment tool inventory. Each cloud entrypoint audits only Terraform, its matching provider CLI, and `kubectl`; those tools are not mixed into the local inventory.
 
 ### 1. IaC & FinOps
-- **`Hashicorp.Terraform` (`terraform`)**: Multi-cloud Infrastructure as Code engine.
+- **`Hashicorp.Terraform` (`terraform`)**: AWS and local Minikube Infrastructure as Code engine.
 - **`TerraformLinters.tflint` (`tflint`)**: Framework linter enforcing module conventions and catching provider errors.
 - **Krew `cost` plugin (`kubectl-cost`)**: Live Kubernetes workload-cost queries through OpenCost (`kubectl cost ... --opencost`). It is a kubectl plugin, not a separate OpenCost CLI binary.
 - **`Graphviz.Graphviz` (`dot`)**: Dependency graph visualization utility (`terraform graph | dot -Tpng -o graph.png`).
@@ -98,9 +98,9 @@ The Minikube entrypoint audits the local developer and deployment tool inventory
 ### 2. DevSecOps & Security
 - **`Gitleaks.Gitleaks` (`gitleaks`)**: Secret scanner detecting hardcoded credentials in Git history and uncommitted changes.
 - **`AquaSecurity.Trivy` (`trivy`)**: Vulnerability scanner for container images, Helm charts, and IaC files.
-- **`Sigstore.Cosign` (`cosign`)**: Cryptographic supply-chain manifest verification (`cosign.pub` + `supply-chain-manifest.json`) in `.\platform-minikube.ps1 security-scan` and `.\platform-multicloud.ps1 pre-deploy`. Both gates verify transparency-log inclusion by default; `platform-multicloud.ps1` supports `-CosignIgnoreTlog` only as an explicit offline override. `-CosignImage` selects image-signature verification when the image has been signed.
+- **`Sigstore.Cosign` (`cosign`)**: The local `security-scan` command verifies the checked-in supply-chain manifest and signature bundle using the repository's configured public key. Image verification is available only when a signed image is supplied. Check `platform-minikube.ps1 help` for supported options; do not rely on retired pre-deploy command names.
 - **`Hashicorp.Vault` (`vault`)**: Client CLI for HashiCorp Vault (KV-v2 secrets, PKI engine).
-  * **Server runtime vs. Host client:** The Vault server runs inside Kubernetes (Minikube `namespace: vault` or cloud EKS/AKS/GKE) exposed on port `8200` (`http://localhost:8200`). The local `vault.exe` on Windows functions as an interactive administrative and debugging client.
+  * **Server runtime vs. Host client:** The Vault server runs inside Kubernetes (Minikube `namespace: vault` or the gated AWS EKS target) exposed on port `8200` (`http://localhost:8200`). The local `vault.exe` on Windows functions as an interactive administrative and debugging client.
   * **Script automation:** Minikube routines (`.\platform-minikube.ps1 vault -VaultAction init|seed|rotate|status` and `.\platform-minikube.ps1 up`) automatically use the local host `vault` CLI when `http://localhost:8200` is reachable and fall back seamlessly to `kubectl exec` inside the containerized Vault pod so developers without an active port-forward can still run all automations.
   * **Connecting your host CLI to the cluster:**
     ```powershell
@@ -119,7 +119,7 @@ The Minikube entrypoint audits the local developer and deployment tool inventory
 
 OpenCost is reconciled by ArgoCD on Minikube and cloud clusters. Minikube reuses the existing kube-prometheus-stack; cloud clusters receive a resource-sized Prometheus chart through `argocd/applicationset-prometheus-cloud.yaml`. The OpenCost UI is available locally at [http://localhost:7000](http://localhost:7000) through the tunnel supervisor. Install the optional CLI plugin with `kubectl krew install cost`, then query the active context with `kubectl cost namespace --opencost --show-all-resources --window 1d`.
 
-Cloud cluster entries managed by the cloud ApplicationSets must carry these Argo CD cluster-secret labels: `finops.opencost.io/enabled=true`, `finops.opencost.io/provider=aws|azure|gcp`, `environment=dev|staging|prod`, `data-plane=primary|dp1|dp2`, and `git-branch=develop|staging|master`. Use `primary` for dev/staging and `dp1`/`dp2` for the two production data planes. The Terraform tags/labels aid cloud-side cost allocation; OpenCost cloud-billing ingestion stays disabled until provider billing exports and credentials are configured.
+Cloud cluster entries managed by the cloud ApplicationSets must carry these Argo CD cluster-secret labels: `finops.opencost.io/enabled=true`, `finops.opencost.io/provider=aws`, `environment=dev|staging|prod`, `data-plane=primary|dp1|dp2`, and `git-branch=develop|staging|master`. Use `primary` for dev/staging and `dp1`/`dp2` for the two production data planes. The Terraform tags/labels aid cloud-side cost allocation; OpenCost cloud-billing ingestion stays disabled until provider billing exports and credentials are configured.
 
 Docker Compose does not install OpenCost: it can run the application containers but does not provide Kubernetes workload allocation data.
 
@@ -147,7 +147,7 @@ Use `kubectl logs -n data job/<job-name>` to confirm each database passed. The P
 - **Live Kubernetes allocation:** `.\platform-minikube.ps1 cost` uses OpenCost through the optional Krew plugin. Cloud billing remains unavailable until provider billing exports and credentials are connected.
 - **Seven-day request sizing:** `.\platform-minikube.ps1 finops-rightsize` queries Prometheus for per-container CPU and memory peaks, compares them with Kubernetes requests, and reports advisory requests with headroom. It requires cAdvisor and kube-state-metrics series; it does not patch workloads. Docker Compose has no Kubernetes request metrics.
 - **Illustrative USD estimate:** `.\platform-minikube.ps1 finops -Environment staging` uses the fixed architecture catalog, not a provider quote or Terraform plan cost. The CLI can enforce a ceiling against that profile.
-- **Cloud budget alerts:** AWS, Azure, and GCP Terraform environments support opt-in monthly budgets. Set `enable_monthly_cost_budget=true` and `monthly_cost_budget_usd` for the workspace. AWS/Azure also require `finops_alert_emails`; GCP requires `billing_account_id` and uses billing account notification recipients. Defaults are disabled. These thresholds notify but do not stop or scale resources. AWS CostCenter filtering requires activating that tag as a cost allocation tag in Billing.
+- **Cloud budget alerts:** AWS Terraform environments support opt-in monthly budgets. Set `enable_monthly_cost_budget=true` and `monthly_cost_budget_usd` for the workspace. AWS requires `finops_alert_emails`. Defaults are disabled. These thresholds notify but do not stop or scale resources. AWS CostCenter filtering requires activating that tag as a cost allocation tag in Billing.
 - **CI estimate gates:** the manual AWS Terraform workflow reports the illustrative environment profile and a plan-derived monthly delta for a small AWS catalog. `FINOPS_MAX_MONTHLY_USD` enables the profile ceiling; `FINOPS_MAX_MONTHLY_DELTA_USD` enables a plan increase ceiling. The delta prices selected EKS control planes/node types, RDS classes/storage, NAT gateways, and load balancers only; it lists other changed types as unpriced, omits usage charges, and is not a complete quote.
 - **`istioctl` (`istioctl`)**: Service mesh control plane and traffic management CLI.
 

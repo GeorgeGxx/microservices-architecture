@@ -3,7 +3,7 @@
 # Enforces Keycloak OIDC SSO, TLS, RBAC, and read-only Kubernetes/Argo CD 3.6
 # ==============================================================================
 app:
-  title: Novashop Multi-Cloud Developer Portal
+  title: Novashop AWS Developer Portal
   baseUrl: https://portal.georgegxx.dev
 
 backend:

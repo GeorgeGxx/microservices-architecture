@@ -9,7 +9,7 @@
 
 ## 🎯 Context & Problem Statement
 
-The platform currently operates an edge-to-mesh ingress architecture composed of an external Layer 4 Network Load Balancer (AWS NLB / Azure SLB / GCP NLB), an **Istio Ingress Gateway** (Envoy reverse proxy), and **WunderGraph Cosmo Router v2** for GraphQL Federation.
+The platform currently operates an edge-to-mesh ingress architecture composed of an external Layer 4 Network Load Balancer (AWS Network Load Balancer (NLB)), an **Istio Ingress Gateway** (Envoy reverse proxy), and **WunderGraph Cosmo Router v2** for GraphQL Federation.
 
 As enterprise microservices grow, teams frequently consider introducing dedicated API management gateways such as **Kong Gateway**. We must evaluate whether introducing Kong Gateway into the request pipeline is justified, or whether Istio Ingress Gateway and Cosmo Router provide sufficient capabilities without the added latency, licensing cost, and operational complexity of an additional proxy hop.
 

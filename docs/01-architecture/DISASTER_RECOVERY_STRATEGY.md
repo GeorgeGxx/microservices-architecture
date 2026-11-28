@@ -294,7 +294,7 @@ flowchart TD
 ```
 
 #### 1. Universal Direct Kubernetes / Helm CLI
-To immediately inspect revision history and roll back in any cluster (Minikube, EKS, AKS, GKE):
+To immediately inspect revision history and roll back in Minikube or the gated AWS EKS target:
 ```bash
 # View deployment revision history:
 helm history microservices -n staging
@@ -324,8 +324,6 @@ helm rollback microservices 3 -n production --wait --timeout 5m
 
 #### 3. Multi-CI/CD Automated & Assisted Rollbacks
 * **GitHub Actions:** If a release fails during staging verification, the `rollback-staging` job executes automatically. To redeploy an earlier release manually, open **Actions** ➔ Select workflow ➔ Click **Run workflow** ➔ Select target branch or tag.
-* **Azure DevOps:** The `RollbackStaging` stage automatically triggers whenever `IntegrationTests`, `E2ETests`, `PerformanceTests`, or `DASTScan` fail. To redeploy a previous build: Open **Pipelines** ➔ Select prior successful run ➔ Click **Run new** or **Redeploy stage**.
-* **Bitbucket Pipelines:** A failed Helm upgrade uses `--atomic`; deployment-step errors attempt rollback when an earlier release exists. For post-deployment gate failures, use `helm rollback microservices <revision> -n <namespace> --wait`.
 
 ---
 

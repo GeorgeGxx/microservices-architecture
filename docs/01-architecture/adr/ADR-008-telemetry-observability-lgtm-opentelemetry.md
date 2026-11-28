@@ -14,7 +14,7 @@ Proprietary Application Performance Monitoring (APM) tools (e.g. Datadog, New Re
 We require a unified, cloud-native telemetry stack that:
 1. Standardizes all distributed trace propagation on OpenTelemetry (OTel / W3C TraceContext).
 2. Unifies metrics, logs, and distributed traces into a single correlated pane of glass.
-3. Operates identically on local Minikube developer clusters and enterprise multi-cloud environments.
+3. Operates identically on local Minikube developer clusters and enterprise AWS environments.
 4. Relies exclusively on open-source CNCF technologies.
 
 ---
@@ -41,7 +41,7 @@ We require a unified, cloud-native telemetry stack that:
 | Evaluation Criteria | Weight (1-5) | Option 1: SaaS APM (Datadog) | Option 2: LGTM Stack + OTel | Option 3: ELK Stack + Jaeger |
 | :--- | :---: | :---: | :---: | :---: |
 | **Cross-Signal Correlation (Metrics/Logs/Traces)** | 5 | 0 (Baseline) | **+1** (Grafana native correlation) | 0 (Fragmented Kibana/Jaeger) |
-| **Zero License Cost & Multi-Cloud** | 5 | 0 (Baseline: high cost) | **+1** (100% open-source) | +1 (Open source / SSPL) |
+| **Zero License Cost & AWS** | 5 | 0 (Baseline: high cost) | **+1** (100% open-source) | +1 (Open source / SSPL) |
 | **Local Minikube Reproducibility** | 4 | 0 (Baseline: impossible) | **+1** (Runs locally in cluster) | -1 (Elasticsearch RAM heavy) |
 | **OpenTelemetry Standard (OTLP)** | 4 | 0 (Baseline) | **+1** (Native OTLP receiver in Tempo) | 0 (Requires converters) |
 | **Resource Footprint** | 3 | 0 (Baseline: low local agent) | **0** (Moderate in-cluster footprint) | -1 (Elasticsearch JVM heavy) |

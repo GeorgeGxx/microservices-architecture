@@ -2,16 +2,18 @@
 
 This matrix serves as the single source of truth for pinned versions across all runtimes, GitOps control planes, DevSecOps scanners, infrastructure providers, and observability components.
 
+> **Provider scope:** AWS is this repository's only cloud target; Docker Compose/Minikube are local. CI enforcement is through GitHub Actions. AWS cloud remains gated; see [Cloud Deployment Status](./CLOUD_DEPLOYMENT_STATUS.md).
+
 ## 1. GitOps, Kubernetes & Service Mesh Control Plane
 
 | Component | Pinned Version | Helm Chart / Artifact | Target Environments | Verification Status |
 |---|---|---|---|---|
 | **Argo CD Application Version** | **`v3.6.1`** | `quay.io/argoproj/argocd:v3.6.1` | Minikube, AWS EKS (DP1 & DP2) | Verified (`helm template` + `conftest`) |
 | **Argo CD Helm Chart** | **`10.14.0`** | `argo/argo-cd` | Minikube (`main.tf`), AWS EKS (`argocd-prod.yaml`) | Verified |
-| **Helm CLI** | **`v4.3.1`** | `scripts/install-helm4.sh` | GitHub Actions, Azure DevOps, Bitbucket Pipelines | Verified |
-| **OPA Gatekeeper** | **`v3.23.0`** | `gatekeeper/gatekeeper` | Minikube, EKS, AKS, GKE | Verified |
-| **Istio Service Mesh (Ambient)** | **`v1.32.0`** | `istio/base`, `istiod`, `ztunnel` | Minikube, EKS, AKS, GKE | Verified |
-| **KEDA Autoscaler** | **`v2.21.0`** | `kedacore/keda` | Minikube, EKS, AKS, GKE | Verified |
+| **Helm CLI** | **`v4.3.1`** | `scripts/install-helm4.sh` | GitHub Actions | Verified |
+| **OPA Gatekeeper** | **`v3.23.0`** | `gatekeeper/gatekeeper` | Minikube, AWS EKS target | Verified |
+| **Istio Service Mesh (Ambient)** | **`v1.32.0`** | `istio/base`, `istiod`, `ztunnel` | Minikube, AWS EKS target | Verified |
+| **KEDA Autoscaler** | **`v2.21.0`** | `kedacore/keda` | Minikube, AWS EKS target | Verified |
 
 ---
 
@@ -19,12 +21,12 @@ This matrix serves as the single source of truth for pinned versions across all 
 
 | Tool | Pinned Version | Primary Responsibility | Configuration / Policy Path | CI/CD Enforcement |
 |---|---|---|---|---|
-| **Semgrep** | **`1.110.0`** | Static Application Security Testing (SAST) | `devsecops/sast/semgrep/semgrep-rules.yaml` | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
-| **Trivy** | **`v0.76.1`** | Container, FS, Dependency, IaC & CycloneDX SBOM | `devsecops/compliance/trivy/trivy.yaml` | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
-| **Gitleaks** | **`v8.24.2`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
-| **Conftest (OPA)** | **`v0.58.0`** | Pre-flight Kubernetes/Helm Rego Policy Gate | `devsecops/policies/conftest/kubernetes.rego` | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
-| **Sigstore Cosign** | **`v3.1.3`** | OCI Image Signing by Digest & Provenance Verification | `devsecops/compliance/cosign/cosign.pub` | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
-| **SonarQube Cloud** | **`5.2.0.4988` / `npx`** | Code Quality, Coverage & Security Hotspots | Workflow & pipeline scanner steps | GitHub Actions, Azure DevOps, Bitbucket Pipelines |
+| **Semgrep** | **`1.110.0`** | Static Application Security Testing (SAST) | `devsecops/sast/semgrep/semgrep-rules.yaml` | GitHub Actions |
+| **Trivy** | **`v0.76.1`** | Container, FS, Dependency, IaC & CycloneDX SBOM | `devsecops/compliance/trivy/trivy.yaml` | GitHub Actions |
+| **Gitleaks** | **`v8.24.2`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions |
+| **Conftest (OPA)** | **`v0.58.0`** | Pre-flight Kubernetes/Helm Rego Policy Gate | `devsecops/policies/conftest/kubernetes.rego` | GitHub Actions |
+| **Sigstore Cosign** | **`v3.1.3`** | OCI Image Signing by Digest & Provenance Verification | `devsecops/compliance/cosign/cosign.pub` | GitHub Actions |
+| **SonarQube Cloud** | **`5.2.0.4988` / `npx`** | Code Quality, Coverage & Security Hotspots | Workflow & pipeline scanner steps | GitHub Actions |
 
 ---
 
@@ -52,7 +54,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 
 | Component | Pinned Version | Notes |
 |---|---|---|
-| **Terraform Core** | `>= 1.6.0` (CI `1.16.2`) | AWS (`eks` + `eks_dp2`), Azure (`aks` + `aks_dp2`), GCP (`gke` + `gke_dp2`), `local-minikube` |
+| **Terraform Core** | `>= 1.6.0` (CI `1.16.2`) | AWS (`eks` + `eks_dp2`), `local-minikube` |
 | **kube-prometheus-stack** | `89.2.2` | Prometheus `v3.14.0`, Grafana `13.2.3`, Alertmanager |
 | **Grafana Loki / Tempo / Alloy** | `3.7.8` / `3.0.5` / `v1.21.0` | Unified LGTM telemetry pipeline |
 | **OpenTelemetry Collector** | `0.159.0` | OTLP gRPC (`4317`) and HTTP (`4318`) |

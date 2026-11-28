@@ -7,7 +7,7 @@
 | **Argo CD Application Version** | `v3.5.5` (`.env`) / `v3.5.6` (`values.yaml`, `main.tf`) | **`v3.6.1`** | `helm show chart argo/argo-cd --version 10.14.0` |
 | **Upstream Helm Chart (`argo/argo-cd`)** | `10.10.3` / `10.11.1` / `10.11.6` | **`10.14.0`** | `https://argoproj.github.io/argo-helm` |
 | **Argo CD CLI (CI/CD Workflows)** | Unpinned (`releases/latest`) | **`v3.6.1`** | `.github/workflows/_service-ci-cd-template.yml` |
-| **Kubernetes API Compatibility** | Kubernetes `1.31` – `1.35` | **Kubernetes `1.31` – `1.35`** | EKS / AKS / GKE / Minikube |
+| **Kubernetes API Compatibility** | Kubernetes `1.31` – `1.35` | **Kubernetes `1.31` – `1.35`** | AWS EKS target / Minikube |
 
 ---
 

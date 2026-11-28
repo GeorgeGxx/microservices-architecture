@@ -67,7 +67,7 @@ spec:
   type: service
   lifecycle: production
   owner: group:platform-admins
-  system: multi-cloud-platform-system
+  system: aws-platform-system
   providesApis:
     - cosmo-supergraph-graphql-api
   consumesApis:
@@ -249,7 +249,7 @@ spec:
   type: service
   lifecycle: production
   owner: group:devops-engineers
-  system: multi-cloud-platform-system
+  system: aws-platform-system
   dependsOn:
     - resource:glitchtip-storage
 ---

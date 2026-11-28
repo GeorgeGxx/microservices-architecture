@@ -19,10 +19,8 @@
 ### 1.2 Workload Identity & Certificate Rotation
 - Every pod must run with a dedicated, non-default `ServiceAccount`.
 - Certificates are automatically rotated every 24 hours by Istio Citadel without service interruption.
-- Cross-cloud workload identity:
+- AWS workload identity:
   - **AWS:** IAM Roles for Service Accounts (IRSA) with OIDC provider federation restricted by repository and branch.
-  - **Azure:** Azure Workload Identity with federated identity credentials mapped to specific Kubernetes ServiceAccounts.
-  - **GCP:** Workload Identity Federation mapped to Google Cloud Service Accounts.
 
 ---
 

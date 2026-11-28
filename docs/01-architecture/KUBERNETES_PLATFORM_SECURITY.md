@@ -21,7 +21,7 @@ All application charts under `deploy/helm/charts/*` and `deploy/helm/microservic
 3. **Kubernetes L3/L4 NetworkPolicies:**
    - Default-deny ingress/egress and explicit east-west allow-lists in `deploy/helm/microservices-umbrella/templates/network-policies.yaml` restrict pod traffic to authorized upstream/downstream services and database ports (`5432`-`5438`, `6379`, `9092`).
 4. **GraphQL Edge Hardening (WunderGraph Cosmo Router):**
-   - In production (`values-eks-prod.yaml`, `values-aks-prod.yaml`, `values-gke-prod.yaml`), GraphQL introspection and playground are disabled (`introspection: false`, `playgroundEnabled: false`), query depth is restricted (<= 12), and circuit breakers are enabled.
+   - In production (`values-eks-prod.yaml`), GraphQL introspection and playground are disabled (`introspection: false`, `playgroundEnabled: false`), query depth is restricted (<= 12), and circuit breakers are enabled.
 
 ---
 
@@ -41,7 +41,6 @@ To satisfy the most demanding compliance benchmarks (**CIS Kubernetes Benchmark 
 - **ClusterSecretStore with Kubernetes Native Auth:**
   - `deploy/kubernetes/common/vault/vault-k8s-clustersecretstore.yaml` connects External Secrets Operator (ESO) to HashiCorp Vault using short-lived Kubernetes ServiceAccount JWTs, eliminating static root tokens.
 - **Cloud Federated Workload Identities:**
-  - **Azure AKS:** `deploy/kubernetes/aks/vault/external-secrets-azure-workload-identity.yaml` integrates with Azure Key Vault using federated Azure Workload Identity (client-id annotation).
   - **AWS EKS:** `deploy/kubernetes/eks/vault/external-secrets-aws-irsa.yaml` integrates with AWS Secrets Manager using IAM Roles for Service Accounts (IRSA).
 - **Automated Rotation & Reconciliation:**
   - `deploy/kubernetes/common/vault/microservices-secrets-sync.yaml` enforces automated 1-hour secret rotation (`refreshInterval: 1h`) and drift remediation (`creationPolicy: Owner`).

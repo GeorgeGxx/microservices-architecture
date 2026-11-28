@@ -1,32 +1,21 @@
-# Identity Federation, Workload Identity & Secrets Governance
+# AWS Identity Federation and Secrets Governance
 
-## 1. CI/CD Passwordless OIDC Federation
+> **Scope:** AWS is the only cloud target in this repository. AWS identity resources are design/configuration evidence; AWS deployment is gated and live resources have not been verified. Local development uses Docker Compose and Minikube.
 
-| CI/CD Platform | Cloud Target | Federation Mechanism | Scope & Least-Privilege Controls |
-|---|---|---|---|
-| **GitHub Actions** | AWS (`sts.amazonaws.com`) | `terraform/modules/aws/oidc_github` (`aws_iam_openid_connect_provider`) | Scoped by environment in `terraform/modules/aws/oidc_github/main.tf` so `prod-github-actions-role` only trusts `repo:GeorgeGxx/microservices-architecture:ref:refs/heads/master` and `repo:GeorgeGxx/microservices-architecture:environment:prod` (no wildcard `*`). |
-| **Azure DevOps** | Azure RM / AKS / ACR | Workload Identity Federation Service Connections (`azure-infra-service-connection`, `azure-service-connection`) | Infra connection is separated from app deployment connection (`AcrPush` + AKS RBAC). |
-| **Bitbucket Pipelines** | GCP IAM Credentials | Workload Identity Pool (`BITBUCKET_STEP_OIDC_TOKEN` + `GCP_WORKLOAD_IDENTITY_PROVIDER`) | `bitbucket-pipelines.yml` enables `oidc: true` on all GCP steps and exchanges `BITBUCKET_STEP_OIDC_TOKEN` for short-lived credentials, with fallback to `GCP_SA_KEY` only when OIDC variables are unset. |
+## GitHub Actions to AWS federation
 
----
+GitHub Actions uses AWS OIDC (`sts.amazonaws.com`) through `terraform/modules/aws/oidc_github`. Trust is scoped to repository branches and GitHub Environments; production access must not use wildcard subjects. Review the Terraform role trust policy and repository Environment protection before enabling a cloud workflow.
 
-## 2. Kubernetes Pod-Level Workload Identity Across Both Production Dataplanes
+## EKS workload identity
 
-- **AWS IRSA (IAM Roles for Service Accounts):**
-  - Primary EKS dataplane (`module.eks`): `module.irsa_lb_controller` binds `kube-system:aws-load-balancer-controller` to `module.eks.oidc_provider_arn`.
-  - Secondary Production EKS dataplane (`module.eks_dp2`): `module.irsa_lb_controller_dp2` binds `kube-system:aws-load-balancer-controller` to `module.eks_dp2[0].oidc_provider_arn`.
-- **Azure Workload Identity & Managed Identity:**
-  - Both `module.aks` and `module.aks_dp2` kubelet identities are granted `AcrPull` on Azure Container Registry (`azurerm_role_assignment.aks_acr` and `azurerm_role_assignment.aks_dp2_acr`) and `Key Vault Secrets User` on Azure Key Vault (`azurerm_role_assignment.aks_secrets_reader` and `azurerm_role_assignment.aks_dp2_secrets_reader`).
-  - Both `module.workload_identity` and `module.workload_identity_dp2` federate `default:backend-workload-identity` against each cluster's OIDC issuer URL.
-- **GCP Workload Identity:**
-  - Both `module.gke` and `module.gke_dp2` share the project-wide GKE Workload Identity pool (`${var.project_id}.svc.id.goog`), bound via `module.workload_identity` to `default/backend-workload-identity`.
+The AWS Terraform design defines OIDC-backed IAM roles for EKS service accounts. The primary and optional secondary production data planes have separate load-balancer-controller roles. Grant each workload only the permissions it needs, and verify the exact role ARN and cluster OIDC issuer from the reviewed Terraform plan before deployment.
 
----
+## Secrets and encryption
 
-## 3. Dynamic Secrets & Encryption Management
+- HashiCorp Vault can issue short-lived PostgreSQL credentials for the service databases through the configured database roles and Vault Agent/ESO integration.
+- The AWS target uses AWS KMS and service integrations for encryption at rest and secret access. Keep key policies, IAM roles, and service account bindings least-privileged.
+- Local Compose and Minikube workflows use their local Vault configuration. Never copy development tokens or generated secrets into Git or cloud configuration.
 
-1. **HashiCorp Vault Dynamic Database Credentials:**
-   - Vault (`deploy/kubernetes/vault/`) issues short-lived (`1h` default TTL, `24h` max TTL) PostgreSQL roles for each microservice database (`products-db-role`, `orders-db-role`, `inventory-db-role`, `payments-db-role`, `fulfillment-db-role`, `analytics-db-role`) via Vault Agent Injector sidecars.
-2. **Cloud KMS & CSI Secret Stores:**
-   - Cloud KMS keys (`module.kms` in AWS and GCP; Azure Key Vault with RBAC authorization and soft-delete retention in Azure) encrypt storage buckets, managed databases, Redis caches, and Kafka brokers at rest.
-   - `deploy/helm/microservices-umbrella/templates/secretproviderclass.yaml` provides opt-in Azure Key Vault CSI SecretProviderClass integration.
+## Operational checks
+
+Before a cloud change, verify the AWS account, GitHub OIDC subject, Terraform workspace and state, EKS issuer, IAM trust, secret-store configuration, and production reviewer. Treat a manifest or Terraform module as intended configuration, not proof of a live AWS deployment.

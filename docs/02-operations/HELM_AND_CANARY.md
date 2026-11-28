@@ -29,9 +29,9 @@ The `.github/workflows/helm-chart-release.yml` workflow builds dependencies from
 
 The `production` GitHub Environment should require an authorized reviewer. The workflow uses the repository-scoped `GITHUB_TOKEN` with `packages: write`; no long-lived registry password is needed for publishing. GHCR packages are private by default. For Argo CD to pull a private package, configure read-only GHCR credentials in each Argo CD installation; never commit that credential. A public chart package can instead be made public in GitHub package settings if its contents are suitable for public access.
 
-Azure DevOps and Bitbucket are consumers, never publishers. Configure protected `GHCR_USERNAME` and `GHCR_TOKEN` variables in each deployment environment; the token needs read-only `read:packages` access to this package. Do not reuse the publishing token. Both pipelines read the desired chart version from the checked-out umbrella `Chart.yaml`, authenticate to GHCR, and deploy `oci://ghcr.io/georgegxx/helm-charts/microservices-umbrella` with that exact `--version`. The version must already have been released by GitHub Actions, or deployment fails before changing the Helm release.
+Argo CD is the AWS workload delivery controller. Configure its read-only GHCR credentials through the approved secret-management path; never commit registry credentials. The gated AWS delivery path deploys the immutable chart version published by GitHub Actions.
 
-The AWS, Azure, and GCP Terraform roots read the same `Chart.yaml` and expose `microservices_chart_repository`, `microservices_chart_version`, and `microservices_chart_reference` outputs for downstream release tooling. Terraform remains the owner of infrastructure; it does not create a second Helm release alongside Argo CD or the deployment pipelines. Each cloud root exposes these outputs in its `dev`, `staging`, and `prod` workspaces.
+The AWS Terraform root reads the umbrella `Chart.yaml` and exposes chart-coordinate outputs for downstream release tooling. Terraform remains the owner of infrastructure; it does not create a second Helm release alongside Argo CD.
 
 ## Chart usage and workload identity
 

@@ -2,7 +2,7 @@
 
 ## 1. Strategic Purpose & Operational Independence
 
-Backstage (`v1.56.3`) serves as the **Interactive Internal Developer Portal (IDP)** for the Enterprise Multi-Cloud Microservices Platform, unifying:
+Backstage (`v1.56.3`) serves as the **Interactive Internal Developer Portal (IDP)** for the Enterprise AWS Microservices Platform, unifying:
 - **Software Catalog** (`catalog-info.yaml`, `backstage/catalog/*`)
 - **Interactive Cluster Health, API Explorer & Dependency Topology** (`/.backstage/health/v1/*`, `/api/live/status`, `/api/live/execute`)
 - **Golden Path Software Templates & Live Scaffolder** (`backstage/templates/*`, `/api/scaffolder/generate`)
@@ -12,7 +12,7 @@ Backstage (`v1.56.3`) serves as the **Interactive Internal Developer Portal (IDP
 ### Non-Negotiable Operational Independence
 Backstage is strictly an **observability, governance, and developer self-service portal** — it is **never** in the critical runtime or deployment path:
 1. **Runtime Independence:** Customer and API traffic flows through Cloudflare/Ingress -> Istio Ambient Mesh -> `cosmo-router` -> Backend Microservices. If Backstage is unavailable, zero customer or API requests are impacted.
-2. **CI/CD & GitOps Independence:** GitHub Actions (AWS EKS + Argo CD 3.6.1), Azure DevOps (Azure AKS + Helm), and Bitbucket Pipelines (GCP GKE + Helm) execute independently of Backstage availability.
+2. **CI/CD & GitOps Independence:** GitHub Actions and Argo CD provide the AWS-targeted delivery path; cloud synchronization remains gated.
 3. **Security Gate Independence:** OPA Gatekeeper admission control, Conftest Rego validation, Trivy scanning, Semgrep SAST, Gitleaks secret detection, and Cosign OCI signature verification never depend on Backstage.
 
 ---
@@ -22,10 +22,10 @@ Backstage is strictly an **observability, governance, and developer self-service
 ```mermaid
 flowchart TD
     Root["catalog-info.yaml (Root Location)"] --> Domains["4 Domains (commerce, fulfillment-logistics, data-mlops, platform-engineering)"]
-    Root --> Systems["4 Systems (novashop-commerce, supply-chain-fulfillment, intelligence-mlops, multi-cloud-platform)"]
+    Root --> Systems["4 Systems (novashop-commerce, supply-chain-fulfillment, intelligence-mlops, AWS-platform)"]
     Root --> Components["12 Components (Frontend, Cosmo Router, 7 Domain Services, Demand Forecast, MLflow & MLOps Training CronJob)"]
     Root --> APIs["11 APIs & Subgraphs (Federated GraphQL Supergraph, 3 Subgraphs, 9 OpenAPI/SSE Contracts, Kafka AsyncAPI)"]
-    Root --> Resources["8 Cloud & Stateful Resources (PostgreSQL 18 Fleet, Kafka KRaft, Redis 8, Keycloak 26, Vault/KMS, Argo CD 3.6.1, LGTM, Multi-Cloud IaC)"]
+    Root --> Resources["8 Cloud & Stateful Resources (PostgreSQL 18 Fleet, Kafka KRaft, Redis 8, Keycloak 26, Vault/KMS, Argo CD 3.6.1, LGTM, AWS IaC)"]
     Root --> Templates["5 Golden Path Templates (Spring Boot 4.1.3, Go 1.27.4 Gin, NestJS 12.2, FastAPI 0.160, React 19)"]
 ```
 

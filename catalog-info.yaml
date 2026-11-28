@@ -1,12 +1,12 @@
 # ==============================================================================
 # Backstage Internal Developer Portal (IDP) — Root Catalog Location
-# Enterprise Multi-Cloud Microservices Platform (AWS EKS, Azure AKS, GCP GKE)
+# Enterprise AWS Microservices Platform (AWS EKS target)
 # ==============================================================================
 apiVersion: backstage.io/v1alpha1
 kind: Location
 metadata:
   name: microservices-architecture-catalog
-  description: Root catalog index for the Enterprise Multi-Cloud Microservices Architecture (Domains, Systems, Microservices, APIs, Infrastructure Resources, and Golden Path Templates)
+  description: Root catalog index for the AWS-targeted Microservices Architecture (Domains, Systems, Microservices, APIs, Infrastructure Resources, and Golden Path Templates)
   annotations:
     github.com/project-slug: GeorgeGxx/microservices-architecture
     backstage.io/techdocs-ref: dir:.

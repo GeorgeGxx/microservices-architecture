@@ -4,6 +4,8 @@
 > 🧭 **[Enterprise Platform Hub](../../README.md)** > **01. Architecture** > `ARCHITECTURE.md`
 
 > Deep dive into Domain-Driven Design (DDD), Event-Driven Choreography, Security, Frontends, and E-Commerce workflows.
+>
+> **Cloud scope:** AWS is the cloud target; Compose/Minikube are local. AWS deployment remains gated. This guide contains legacy multi-provider capability examples in sizing and integration tables; those are not supported deployment targets or evidence of live environments. See [Cloud Deployment Status](./CLOUD_DEPLOYMENT_STATUS.md).
 > 
 > 📜 **Architecture Decision Records:** For formal rationale, trade-off analyses, and Pugh decision matrices, consult the [Architecture Decision Records (ADR) Catalog](./adr/README.md).
 
@@ -85,48 +87,48 @@ The platform separates client-facing traffic routing and interactive developer i
 
 ## 🔌 Workload Matrix, Infrastructure Sizing & Cloud Target Mapping
 
-Complementing the [Unified Endpoints, API Routing & Swagger Access Matrix](#-unified-endpoints-api-routing--swagger-access-matrix) above, this matrix provides the platform engineering, capacity planning, and DevSecOps specification across all 32 components. It details container listener ports, host port bindings, Kubernetes controller types, CPU/memory right-sizing reservations (requests and limits), cloud target services across AWS, Azure, and GCP, and security credential contexts.
+Complementing the [Unified Endpoints, API Routing & Swagger Access Matrix](#-unified-endpoints-api-routing--swagger-access-matrix) above, this matrix provides platform engineering, capacity planning, and DevSecOps specifications across all 32 components. It details container ports, Kubernetes controllers, CPU/memory requests and limits, credential contexts, and AWS service mappings. These are target design references; cloud deployment remains gated and no live AWS environment is asserted.
 
 Port numbers are scoped to their listener: container ports belong to individual pods, and Kubernetes `ClusterIP` ports are reached through each Service's own DNS/IP. Reusing `9090` for Prometheus, Cosmo Router metrics, Kiali metrics, and the OpenCost UI is intentional; it does **not** bind all four to host port `9090`. In Docker Compose, only Prometheus publishes host `9090` (`9090:9090`) and Cosmo Router publishes `8080`; in Minikube, the local tunnels use Prometheus `9090`, Kiali `20001`, and OpenCost `7000`, while Cosmo Router metrics remain internal. Host conflicts occur only when two processes attempt to bind the same host IP and port.
 
-| Workload / Component & Version | Listener / Host Port Scoping | K8s Controller & Topology | K8s Right-Sizing (Req / Lim / PVC) | Cloud Target (AWS / Azure / GCP) | Credentials, Secrets & Security Context | SRE State & Reliability Architecture |
+| Workload / Component & Version | Listener / Host Port Scoping | K8s Controller & Topology | K8s Right-Sizing (Req / Lim / PVC) | AWS target mapping (not deployment status) | Credentials, Secrets & Security Context | SRE State & Reliability Architecture |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| **React Frontend SPA**<br>`React 19 / Nginx 1.27` | Vite host `5173`<br>Nginx container `8080`<br>Service `80` | `Deployment`<br>(NodePort `30080` / Ingress) | CPU: `50m` / `200m`<br>Mem: `64Mi` / `128Mi`<br>Storage: `256Mi` | CloudFront + S3 / Azure Static Web Apps / Cloud Storage + CDN | `admin_user` / `admin`<br>`basic_user` / `password` | Stateless Web UI client, WebRTC & USB camera POS scanner |
-| **Cosmo Router Gateway**<br>`v0.362.0 / Go` | Container `8080` (HTTP)<br>`9090` (Metrics) | `Deployment`<br>(ClusterIP `http-router:8080`) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | AWS NLB + EKS / Azure App Gateway + AKS / GCP Cloud Armor + GKE | Keycloak JWKS JWT validation, `@authenticated` order mutations | Stateless GraphQL Edge Router, Supergraph composition gateway |
-| **Products Service**<br>`Spring Boot 4 / Java 21` | Container `8004`<br>*(host `8004`)* | `Deployment`<br>(ClusterIP `8004`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS / Azure AKS / GCP GKE | JWT Bearer validation, Spring Security RBAC | Stateless domain service, multi-level Redis cache (`products-cache`), right-sized JVM heap |
-| **Orders Service**<br>`Spring Boot 4 / Java 21` | Container `8003`<br>*(host `8003`)* | `Deployment`<br>(ClusterIP `8003`) | CPU: `100m` / `500m`<br>Mem: `768Mi` / `1280Mi`<br>Storage: `1Gi` | AWS EKS / Azure AKS / GCP GKE | OAuth2 S2S `ServiceTokenProvider`, JWT Bearer | Stateless domain service, Choreographed Saga participant & Kafka producer/consumer |
-| **Inventory Service**<br>`Spring Boot 4 / Java 21` | Container `8001`<br>*(host `8001`)* | `Deployment`<br>(ClusterIP `8001`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS / Azure AKS / GCP GKE | S2S-protected (`ROLE_INTERNAL_SERVICE` / `ROLE_ADMIN`) | Stateless domain service, $O(1)$ atomic stock allocations & Saga rollback |
-| **Notification Service**<br>`Spring Boot 4 / Java 21` | Container `8002`<br>*(host `8002`)* | `Deployment`<br>(ClusterIP `8002`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS / Azure AKS / GCP GKE | JWT-authenticated SSE stream, Kafka consumer group | Stateful SSE client connection pool, transactional messaging consumer |
-| **Payments Service**<br>`Go 1.27 / Gin v1.12.0 / GORM v1.31.2` | Container `8085`<br>*(host `8085`)* | `Deployment`<br>(ClusterIP `8085`) | CPU: `50m` / `250m`<br>Mem: `96Mi` / `192Mi`<br>Storage: `512Mi` | AWS EKS / Azure AKS / GCP GKE | Distroless UID 65532, Vault `payments-db-role` | Stateless Go service, goroutines & buffered channels audit logging, automated Saga refunds |
-| **Fulfillment Service**<br>`Node.js 24 / TypeScript 7.0.2 / NestJS 12.2.0 / TypeORM 1.1.2` | Container `8086`<br>*(host `8086`)* | `Deployment`<br>(ClusterIP `8086`) | CPU: `100m` / `300m`<br>Mem: `192Mi` / `384Mi`<br>Storage: `512Mi` | AWS EKS / Azure AKS / GCP GKE | Non-root UID 1001, Vault `fulfillment-db-role` | Stateless DDD logistics service, carrier tracking (`DHL-XXXXXXXX`) & Kafka choreography |
-| **Analytics Service**<br>`Python 3.12 / FastAPI 0.160.0 / SQLAlchemy 2.0` | Container `8087`<br>*(host `8087`)* | `Deployment`<br>(ClusterIP `8087`) | CPU: `50m` / `250m`<br>Mem: `160Mi` / `320Mi`<br>Storage: `512Mi` | AWS EKS / Azure AKS / GCP GKE | Non-root UID 10001, Vault `analytics-db-role` | Stateless async telemetry engine (`asyncpg`), live `ecommerce_cart_abandonment_rate_percent` gauge |
-| **AI Copilot Service**<br>`Python 3.12 / FastAPI / LangGraph` | Container `8010`<br>*(host `8010`)* | `Deployment`<br>(ClusterIP `8010` in `dev`) | Minikube: CPU `150m` / `750m`, memory `256Mi` / `768Mi` | AWS SageMaker / Azure OpenAI / GCP Vertex AI (or Self-Hosted GKE) | Non-root UID 10001, OIDC Bearer Context, MCP tool authorization | Stateless multi-agent StateGraph router, MCP tool caller, Redis checkpointer |
+| **React Frontend SPA**<br>`React 19 / Nginx 1.27` | Vite host `5173`<br>Nginx container `8080`<br>Service `80` | `Deployment`<br>(NodePort `30080` / Ingress) | CPU: `50m` / `200m`<br>Mem: `64Mi` / `128Mi`<br>Storage: `256Mi` | AWS CloudFront + S3 target | `admin_user` / `admin`<br>`basic_user` / `password` | Stateless Web UI client, WebRTC & USB camera POS scanner |
+| **Cosmo Router Gateway**<br>`v0.362.0 / Go` | Container `8080` (HTTP)<br>`9090` (Metrics) | `Deployment`<br>(ClusterIP `http-router:8080`) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | AWS NLB + EKS target | Keycloak JWKS JWT validation, `@authenticated` order mutations | Stateless GraphQL Edge Router, Supergraph composition gateway |
+| **Products Service**<br>`Spring Boot 4 / Java 21` | Container `8004`<br>*(host `8004`)* | `Deployment`<br>(ClusterIP `8004`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS target (deployment gated) | JWT Bearer validation, Spring Security RBAC | Stateless domain service, multi-level Redis cache (`products-cache`), right-sized JVM heap |
+| **Orders Service**<br>`Spring Boot 4 / Java 21` | Container `8003`<br>*(host `8003`)* | `Deployment`<br>(ClusterIP `8003`) | CPU: `100m` / `500m`<br>Mem: `768Mi` / `1280Mi`<br>Storage: `1Gi` | AWS EKS target (deployment gated) | OAuth2 S2S `ServiceTokenProvider`, JWT Bearer | Stateless domain service, Choreographed Saga participant & Kafka producer/consumer |
+| **Inventory Service**<br>`Spring Boot 4 / Java 21` | Container `8001`<br>*(host `8001`)* | `Deployment`<br>(ClusterIP `8001`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS target (deployment gated) | S2S-protected (`ROLE_INTERNAL_SERVICE` / `ROLE_ADMIN`) | Stateless domain service, $O(1)$ atomic stock allocations & Saga rollback |
+| **Notification Service**<br>`Spring Boot 4 / Java 21` | Container `8002`<br>*(host `8002`)* | `Deployment`<br>(ClusterIP `8002`) | CPU: `100m` / `500m`<br>Mem: `640Mi` / `1024Mi`<br>Storage: `1Gi` | AWS EKS target (deployment gated) | JWT-authenticated SSE stream, Kafka consumer group | Stateful SSE client connection pool, transactional messaging consumer |
+| **Payments Service**<br>`Go 1.27 / Gin v1.12.0 / GORM v1.31.2` | Container `8085`<br>*(host `8085`)* | `Deployment`<br>(ClusterIP `8085`) | CPU: `50m` / `250m`<br>Mem: `96Mi` / `192Mi`<br>Storage: `512Mi` | AWS EKS target (deployment gated) | Distroless UID 65532, Vault `payments-db-role` | Stateless Go service, goroutines & buffered channels audit logging, automated Saga refunds |
+| **Fulfillment Service**<br>`Node.js 24 / TypeScript 7.0.2 / NestJS 12.2.0 / TypeORM 1.1.2` | Container `8086`<br>*(host `8086`)* | `Deployment`<br>(ClusterIP `8086`) | CPU: `100m` / `300m`<br>Mem: `192Mi` / `384Mi`<br>Storage: `512Mi` | AWS EKS target (deployment gated) | Non-root UID 1001, Vault `fulfillment-db-role` | Stateless DDD logistics service, carrier tracking (`DHL-XXXXXXXX`) & Kafka choreography |
+| **Analytics Service**<br>`Python 3.12 / FastAPI 0.160.0 / SQLAlchemy 2.0` | Container `8087`<br>*(host `8087`)* | `Deployment`<br>(ClusterIP `8087`) | CPU: `50m` / `250m`<br>Mem: `160Mi` / `320Mi`<br>Storage: `512Mi` | AWS EKS target (deployment gated) | Non-root UID 10001, Vault `analytics-db-role` | Stateless async telemetry engine (`asyncpg`), live `ecommerce_cart_abandonment_rate_percent` gauge |
+| **AI Copilot Service**<br>`Python 3.12 / FastAPI / LangGraph` | Container `8010`<br>*(host `8010`)* | `Deployment`<br>(ClusterIP `8010` in `dev`) | Minikube: CPU `150m` / `750m`, memory `256Mi` / `768Mi` | AWS SageMaker or self-hosted EKS target | Non-root UID 10001, OIDC Bearer Context, MCP tool authorization | Stateless multi-agent StateGraph router, MCP tool caller, Redis checkpointer |
 | **Arize Phoenix LLM Tracing**<br>`v5.0+ / Python` | Container `6006`<br>*(host `6006`)* | `Deployment`<br>(ClusterIP in `observability`) | CPU: `50m` / `100m`<br>Mem: `256Mi` / `512Mi`<br>Storage: `5Gi` (`phoenix-pvc`) | Self-Hosted OpenSource / Arize Cloud | Non-root UID 10001, internal OTLP trace listener | Stateful trace analyzer with persistent SQLite storage for LLM prompts, evaluations and spans |
-| **Ollama Local LLM Engine**<br>`Ollama` | Container `11434`<br>*(host `11434`)* | `Deployment`<br>(ClusterIP in `observability`) | Minikube: CPU `500m` / `4000m`, memory `512Mi` / `6144Mi`<br>Storage: `15Gi` (`ollama-pvc`) | AWS EC2 (G4dn/G5) / Azure N-Series / GCP G2 GPU instances | NVIDIA GPU acceleration via Docker Compose only; Minikube containerd is CPU-only | Local model inference engine with persistent model weights |
-| **Keycloak IAM**<br>`v26.8.1 / Quarkus` | Container `8181` (HTTP)<br>`9000` (Management) | `Deployment`<br>(NodePort `30181` / Ingress) | CPU: `300m` / `800m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `1Gi` | AWS Cognito / Azure AD B2C / Google Identity Platform (or Self-Hosted EKS/AKS/GKE) | `admin` / `admin` (dev seed), JWKS RSA256 private keys | Clustered IAM with PostgreSQL backing store (`keycloak_db`) |
-| **HashiCorp Vault**<br>`v2.2.0 / Go` | Container `8200`<br>*(host `8200`)* | `Deployment`<br>(NodePort `30820`) | CPU: `150m` / `500m`<br>Mem: `256Mi` / `512Mi`<br>Storage: Standard PVC | AWS Secrets Manager + KMS / Azure Key Vault / GCP Secret Manager + Cloud KMS | Dev Root Token: `root`, AppRole / Token auth | Stateful KV-v2 dynamic secret engine & Transit cryptographic KMS |
-| **OPA Gatekeeper**<br>`v3.23.0` | Container `8888` (Metrics)<br>`8443` (Webhook) | `Deployment`<br>(Admission Webhook) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi` | AWS EKS / Azure Policy for AKS / GKE Policy Controller | In-cluster webhook TLS certificates & Controller RBAC | Stateless admission controller enforcing Rego policies-as-code |
-| **Istio Ingress Gateway**<br>`v1.32.0 / Envoy` | Container `80` (HTTP)<br>`443` (HTTPS) | `Deployment`<br>(NodePort assigned by cluster / NLB) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `512Mi` | AWS NLB / Azure Standard Load Balancer / GCP Cloud Load Balancing | Ingress TLS certs, Service Mesh mTLS STRICT & AuthorizationPolicies | Stateless perimeter Envoy reverse proxy & routing gateway |
-| **Kiali Visual Mesh**<br>`v2.33.0` | Container `20001`<br>*(host `20001`)* | `Deployment`<br>(NodePort `32001` / tunnel) | CPU: `150m` / `600m`<br>Mem: `256Mi` / `512Mi`<br>Storage: `1Gi` | EKS / AKS / GKE (Managed Mesh Visualizer) | Kubernetes ServiceAccount token with read-only cluster RBAC | Stateless topology graph generator querying Istio & Prometheus |
-| **Grafana**<br>`v13.2.3` | Container `3000`<br>*(host `3000`)* | `Deployment`<br>(NodePort `30030` / tunnel) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `512Mi`<br>Storage: `1Gi` | Amazon Managed Grafana / Azure Managed Grafana / Self-hosted GKE | `admin` / `admin` (dev seed), provisioned datasources | Stateful dashboard store, pre-provisioned JSON dashboards |
-| **Grafana Tempo**<br>`v3.0.5` | Container `3200` (HTTP)<br>`4317` / `4318` (OTLP) | `Deployment`<br>(NodePort `30200` / ClusterIP) | CPU: `100m` / `500m`<br>Mem: `192Mi` / `512Mi`<br>Storage: `1Gi` | AWS S3 / Azure Blob Storage / Google Cloud Storage (Trace backend) | Internal Grafana datasource authentication | Stateful distributed trace span store with object storage backend |
-| **Prometheus TSDB**<br>`v3.14.0` | Container `9090`<br>*(host `9090`)* | `Deployment`<br>(ClusterIP `9090` / tunnel) | CPU: `200m` / `800m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `2Gi` | Amazon Managed Prometheus (AMP) / Azure Monitor Managed Prometheus / Google Cloud Managed Service for Prometheus | *(No auth required locally)*, internal scrape configs | Stateful time-series database with Write-Ahead Log (WAL) |
-| **OpenCost FinOps**<br>`v2.5.32` | Container `7000` (UI)<br>`9003` (Metrics API) | `Deployment`<br>(ClusterIP `9003` exporter, UI tunnel) | UI: `25m`/`150m`, `64Mi`/`192Mi`<br>Exporter: `50m`/`300m`, `192Mi`/`512Mi` | AWS Cost Explorer / Azure Cost Management / GCP Cloud Billing integrations | In-cluster Node & Pod metrics query permissions | Stateless cost allocation calculation engine querying Prometheus |
-| **Grafana Loki**<br>`v3.7.8` | Container `3100`<br>*(host `3100`)* | `Deployment`<br>(ClusterIP `3100` / tunnel) | CPU: `150m` / `800m`<br>Mem: `256Mi` / `1024Mi`<br>Storage: `2Gi` | AWS S3 / Azure Blob Storage / Google Cloud Storage (Log backend) | Internal Grafana datasource authentication | Stateful log stream indexer and chunk storage engine |
-| **Grafana Alloy**<br>`v1.21.0` | Container `3300`<br>*(host `3300`)* | `DaemonSet`<br>(runs on all cluster nodes) | CPU: `50m` / `300m`<br>Mem: `128Mi` / `384Mi`<br>Storage: `256Mi` | CloudWatch Agent / Azure Monitor Agent / Google Cloud Ops Agent | Dedicated ServiceAccount with token automount disabled; read-only log hostPath | Node log agent. UID/GID 0 are retained for root-owned log and offset-storage hostPaths; all Linux capabilities are dropped except DAC_OVERRIDE, which is needed to access the root-owned log and offset hostPaths; the container root filesystem is read-only. |
-| **OpenTelemetry Collector**<br>`Contrib v0.159` | Container `4317` (gRPC)<br>`4318` (HTTP) | `Deployment`<br>(ClusterIP `4317`/`4318`) | CPU: `100m` / `400m`<br>Mem: `128Mi` / `512Mi` | AWS Distro for OpenTelemetry (ADOT) / Azure Monitor / Google Cloud Trace | In-cluster OTLP ingestion pipeline | Stateless pipeline processor with batching and retry memory queues |
-| **Redis & Exporter**<br>`Redis 8.8.1 / Exporter v1.94.0` | Container `6379` (Redis)<br>`9121` (Exporter) | `Deployment`<br>(ClusterIP `6379`/`9121`) | CPU: `100m` / `250m`<br>Mem: `128Mi` / `256Mi`<br>Storage: `256Mi` | AWS ElastiCache / Azure Managed Redis / GCP Memorystore | Password protected (`redis_pass`), Auth header | In-memory cache with optional RDB snapshots (Rate limiting & Idempotency) |
-| **PostgreSQL Databases (x7)**<br>`PostgreSQL 18.6` | Container and Minikube Service `5432`<br>Compose host ports: Inventory `5431`, Products `5433`, Keycloak `5434`, Orders `5435`, Payments `5436`, Fulfillment `5437`, Analytics `5438` (`5432` unused on host) | `Deployment` / `StatefulSet`<br>(7 services in `data`/`auth`) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi`<br>Storage: `512Mi` each | AWS Aurora PostgreSQL / Azure Database for PostgreSQL Flexible Server / GCP Cloud SQL | `postgres` / `postgres` (dev seed per DB: `orders`, `products`, `inventory`, `payments`, `fulfillment`, `analytics`, `keycloak`) | Stateful isolated relational databases with persistent block volumes. Minikube database Services are cluster-internal; use `kubectl port-forward` for temporary host access. |
-| **Postgres Exporter**<br>`v0.20` | Container `9187`<br>*(host `9187`)* | `Deployment`<br>(ClusterIP `9187`) | CPU: `50m` / `100m`<br>Mem: `64Mi` / `128Mi` | Cloud native RDS/Flexible Server performance insights | Read-only `pg_stat_statements` database user | Stateless connection pool and query execution latency exporter |
-| **Apache Kafka Broker**<br>`Confluent 8.3.2 / Kafka 4.3.x KRaft` | Container `9092` (Client)<br>`9093` (Controller)<br>Host `29092` | `StatefulSet`<br>(ClusterIP `9092`/`9093`) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `2Gi` | Amazon Managed Streaming for Apache Kafka (MSK) / Azure Event Hubs (Kafka protocol) / Confluent Cloud on GCP | PLAINTEXT local dev, SASL_SSL / SCRAM for production | Stateful event log with KRaft distributed quorum consensus (`orders-topic`, `orders-topic.DLT`, `payments-topic`, `fulfillment-topic`) |
+| **Ollama Local LLM Engine**<br>`Ollama` | Container `11434`<br>*(host `11434`)* | `Deployment`<br>(ClusterIP in `observability`) | Minikube: CPU `500m` / `4000m`, memory `512Mi` / `6144Mi`<br>Storage: `15Gi` (`ollama-pvc`) | AWS EC2 GPU instance target | NVIDIA GPU acceleration via Docker Compose only; Minikube containerd is CPU-only | Local model inference engine with persistent model weights |
+| **Keycloak IAM**<br>`v26.8.1 / Quarkus` | Container `8181` (HTTP)<br>`9000` (Management) | `Deployment`<br>(NodePort `30181` / Ingress) | CPU: `300m` / `800m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `1Gi` | AWS Cognito or self-hosted EKS target | `admin` / `admin` (dev seed), JWKS RSA256 private keys | Clustered IAM with PostgreSQL backing store (`keycloak_db`) |
+| **HashiCorp Vault**<br>`v2.2.0 / Go` | Container `8200`<br>*(host `8200`)* | `Deployment`<br>(NodePort `30820`) | CPU: `150m` / `500m`<br>Mem: `256Mi` / `512Mi`<br>Storage: Standard PVC | AWS Secrets Manager + KMS target | Dev Root Token: `root`, AppRole / Token auth | Stateful KV-v2 dynamic secret engine & Transit cryptographic KMS |
+| **OPA Gatekeeper**<br>`v3.23.0` | Container `8888` (Metrics)<br>`8443` (Webhook) | `Deployment`<br>(Admission Webhook) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi` | AWS EKS policy controller target | In-cluster webhook TLS certificates & Controller RBAC | Stateless admission controller enforcing Rego policies-as-code |
+| **Istio Ingress Gateway**<br>`v1.32.0 / Envoy` | Container `80` (HTTP)<br>`443` (HTTPS) | `Deployment`<br>(NodePort assigned by cluster / NLB) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `512Mi` | AWS NLB target | Ingress TLS certs, Service Mesh mTLS STRICT & AuthorizationPolicies | Stateless perimeter Envoy reverse proxy & routing gateway |
+| **Kiali Visual Mesh**<br>`v2.33.0` | Container `20001`<br>*(host `20001`)* | `Deployment`<br>(NodePort `32001` / tunnel) | CPU: `150m` / `600m`<br>Mem: `256Mi` / `512Mi`<br>Storage: `1Gi` | AWS EKS target | Kubernetes ServiceAccount token with read-only cluster RBAC | Stateless topology graph generator querying Istio & Prometheus |
+| **Grafana**<br>`v13.2.3` | Container `3000`<br>*(host `3000`)* | `Deployment`<br>(NodePort `30030` / tunnel) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `512Mi`<br>Storage: `1Gi` | Amazon Managed Grafana or self-hosted EKS target | `admin` / `admin` (dev seed), provisioned datasources | Stateful dashboard store, pre-provisioned JSON dashboards |
+| **Grafana Tempo**<br>`v3.0.5` | Container `3200` (HTTP)<br>`4317` / `4318` (OTLP) | `Deployment`<br>(NodePort `30200` / ClusterIP) | CPU: `100m` / `500m`<br>Mem: `192Mi` / `512Mi`<br>Storage: `1Gi` | AWS S3 trace backend target | Internal Grafana datasource authentication | Stateful distributed trace span store with object storage backend |
+| **Prometheus TSDB**<br>`v3.14.0` | Container `9090`<br>*(host `9090`)* | `Deployment`<br>(ClusterIP `9090` / tunnel) | CPU: `200m` / `800m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `2Gi` | Amazon Managed Prometheus target | *(No auth required locally)*, internal scrape configs | Stateful time-series database with Write-Ahead Log (WAL) |
+| **OpenCost FinOps**<br>`v2.5.32` | Container `7000` (UI)<br>`9003` (Metrics API) | `Deployment`<br>(ClusterIP `9003` exporter, UI tunnel) | UI: `25m`/`150m`, `64Mi`/`192Mi`<br>Exporter: `50m`/`300m`, `192Mi`/`512Mi` | AWS Cost Explorer integration target | In-cluster Node & Pod metrics query permissions | Stateless cost allocation calculation engine querying Prometheus |
+| **Grafana Loki**<br>`v3.7.8` | Container `3100`<br>*(host `3100`)* | `Deployment`<br>(ClusterIP `3100` / tunnel) | CPU: `150m` / `800m`<br>Mem: `256Mi` / `1024Mi`<br>Storage: `2Gi` | AWS S3 log backend target | Internal Grafana datasource authentication | Stateful log stream indexer and chunk storage engine |
+| **Grafana Alloy**<br>`v1.21.0` | Container `3300`<br>*(host `3300`)* | `DaemonSet`<br>(runs on all cluster nodes) | CPU: `50m` / `300m`<br>Mem: `128Mi` / `384Mi`<br>Storage: `256Mi` | CloudWatch Agent target | Dedicated ServiceAccount with token automount disabled; read-only log hostPath | Node log agent. UID/GID 0 are retained for root-owned log and offset-storage hostPaths; all Linux capabilities are dropped except DAC_OVERRIDE, which is needed to access the root-owned log and offset hostPaths; the container root filesystem is read-only. |
+| **OpenTelemetry Collector**<br>`Contrib v0.159` | Container `4317` (gRPC)<br>`4318` (HTTP) | `Deployment`<br>(ClusterIP `4317`/`4318`) | CPU: `100m` / `400m`<br>Mem: `128Mi` / `512Mi` | AWS Distro for OpenTelemetry (ADOT) target | In-cluster OTLP ingestion pipeline | Stateless pipeline processor with batching and retry memory queues |
+| **Redis & Exporter**<br>`Redis 8.8.1 / Exporter v1.94.0` | Container `6379` (Redis)<br>`9121` (Exporter) | `Deployment`<br>(ClusterIP `6379`/`9121`) | CPU: `100m` / `250m`<br>Mem: `128Mi` / `256Mi`<br>Storage: `256Mi` | AWS ElastiCache target | Password protected (`redis_pass`), Auth header | In-memory cache with optional RDB snapshots (Rate limiting & Idempotency) |
+| **PostgreSQL Databases (x7)**<br>`PostgreSQL 18.6` | Container and Minikube Service `5432`<br>Compose host ports: Inventory `5431`, Products `5433`, Keycloak `5434`, Orders `5435`, Payments `5436`, Fulfillment `5437`, Analytics `5438` (`5432` unused on host) | `Deployment` / `StatefulSet`<br>(7 services in `data`/`auth`) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi`<br>Storage: `512Mi` each | Amazon Aurora PostgreSQL target | `postgres` / `postgres` (dev seed per DB: `orders`, `products`, `inventory`, `payments`, `fulfillment`, `analytics`, `keycloak`) | Stateful isolated relational databases with persistent block volumes. Minikube database Services are cluster-internal; use `kubectl port-forward` for temporary host access. |
+| **Postgres Exporter**<br>`v0.20` | Container `9187`<br>*(host `9187`)* | `Deployment`<br>(ClusterIP `9187`) | CPU: `50m` / `100m`<br>Mem: `64Mi` / `128Mi` | Amazon RDS Performance Insights target | Read-only `pg_stat_statements` database user | Stateless connection pool and query execution latency exporter |
+| **Apache Kafka Broker**<br>`Confluent 8.3.2 / Kafka 4.3.x KRaft` | Container `9092` (Client)<br>`9093` (Controller)<br>Host `29092` | `StatefulSet`<br>(ClusterIP `9092`/`9093`) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `2Gi` | Amazon MSK target | PLAINTEXT local dev, SASL_SSL / SCRAM for production | Stateful event log with KRaft distributed quorum consensus (`orders-topic`, `orders-topic.DLT`, `payments-topic`, `fulfillment-topic`) |
 | **Kafka Exporter**<br>`v1.9` | Container `9308`<br>*(host `9308`)* | `Deployment`<br>(ClusterIP `9308`) | CPU: `50m` / `100m`<br>Mem: `64Mi` / `128Mi` | Cloud native streaming lag metrics | Read-only consumer group access | Stateless consumer group partition lag and offset scraper |
-| **KEDA Operator & Metrics**<br>`v2.21.0` | N/A<br>*(In-Cluster operator)* | `Deployment`<br>(Kubernetes CRD Controller) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | Kubernetes Event-Driven Autoscaling (EKS / AKS / GKE) | In-cluster ServiceAccount with CRD mutation RBAC | Stateless event-driven autoscaler querying Kafka lag & Prometheus RPS |
-| **MLflow Tracking Server**<br>`v3.17.2` | Container `5000`<br>*(host `5000`)* | `Deployment`<br>(ClusterIP `:5000` / tunnel) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1536Mi` | Amazon SageMaker / Azure Machine Learning / Vertex AI Model Registry | *(No auth required locally)*, S3/IAM role for artifacts | Stateful model metadata store with persistent artifact backend |
-| **Demand Forecast API**<br>`FastAPI 0.160.0 / Python 3.12` | Container `8005`<br>*(host `8005`)* | `Deployment`<br>(ClusterIP `:8005` / tunnel) | CPU: `100m` / `1000m`<br>Mem: `256Mi` / `768Mi`<br>Storage: `128Mi` / `512Mi` | AWS SageMaker Endpoints / Azure ML Managed Online Endpoints / Vertex AI Endpoints | Keycloak JWT Bearer (`ROLE_ADMIN`) | Stateless GBT regressor inference server loading model artifacts into RAM |
-| **Kafka-to-Parquet Capture**<br>`PySpark 4.2.0 / Python 3.12` | — *(Daemon)* | `Deployment`<br>(`dev` namespace) | CPU: `1000m` / `4000m`<br>Mem: `2Gi` / `4Gi`<br>Storage: `1Gi` / `2Gi` | AWS EMR / Azure Databricks / GCP Dataproc (Spark Streaming) | Internal Kafka consumer credentials & storage write permissions | Stateful Structured Streaming micro-batch engine with checkpoint directory |
-| **Model Auto-Training (`mlops-training`)**<br>`PySpark 4.2.0 / Python 3.12` | — *(Scheduled Batch)* | `CronJob`<br>(`demand-model-training-scheduler`) | CPU: `1000m` / `4000m`<br>Mem: `2Gi` / `4Gi`<br>Storage: `1Gi` / `2Gi` | AWS Glue / Azure Synapse / Vertex AI Pipelines / Databricks Jobs | Internal Parquet access & MLflow experiment logging token | Ephemeral batch training container built from `Dockerfile.training`, published as `georgegxx/mlops-training`, and tracked in SonarCloud as `msa-mlops-training`. Orchestrated via CronJob `demand-model-training-scheduler` or Compose service `demand-model-training`. |
-| **ArgoCD GitOps Console**<br>`v3.6.1 (Chart 10.14.0)` | Container `8088`<br>*(host `8088`)* | `Deployment`<br>(NodePort `30443` / HTTP `30088`) | CPU: `200m` / `800m`<br>Mem: `256Mi` / `1024Mi` | AWS EKS GitOps Cluster / Azure AKS Fleet / Anthos Config Management | Keycloak OIDC SSO (`microservices-realm`), least-privilege RBAC (`role:readonly` default) | Stateful GitOps repository cache & Kubernetes state reconciler |
-| **Backstage IDP**<br>`v1.56.3` | Container `7007`<br>*(host `7007`)* | `Deployment`<br>(ClusterIP `:7007`) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi` | AWS EKS / Azure AKS / GCP GKE | Keycloak OIDC SSO (`microservices-realm`), non-root UID 10001 | Stateless Interactive Internal Developer Portal (Catalog, Live Cluster Probe, API Explorer, Scaffolder, TechDocs) |
+| **KEDA Operator & Metrics**<br>`v2.21.0` | N/A<br>*(In-Cluster operator)* | `Deployment`<br>(Kubernetes CRD Controller) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | Kubernetes Event-Driven Autoscaling on AWS EKS target | In-cluster ServiceAccount with CRD mutation RBAC | Stateless event-driven autoscaler querying Kafka lag & Prometheus RPS |
+| **MLflow Tracking Server**<br>`v3.17.2` | Container `5000`<br>*(host `5000`)* | `Deployment`<br>(ClusterIP `:5000` / tunnel) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1536Mi` | Amazon SageMaker Model Registry target | *(No auth required locally)*, S3/IAM role for artifacts | Stateful model metadata store with persistent artifact backend |
+| **Demand Forecast API**<br>`FastAPI 0.160.0 / Python 3.12` | Container `8005`<br>*(host `8005`)* | `Deployment`<br>(ClusterIP `:8005` / tunnel) | CPU: `100m` / `1000m`<br>Mem: `256Mi` / `768Mi`<br>Storage: `128Mi` / `512Mi` | AWS SageMaker Endpoints target | Keycloak JWT Bearer (`ROLE_ADMIN`) | Stateless GBT regressor inference server loading model artifacts into RAM |
+| **Kafka-to-Parquet Capture**<br>`PySpark 4.2.0 / Python 3.12` | — *(Daemon)* | `Deployment`<br>(`dev` namespace) | CPU: `1000m` / `4000m`<br>Mem: `2Gi` / `4Gi`<br>Storage: `1Gi` / `2Gi` | AWS EMR target | Internal Kafka consumer credentials & storage write permissions | Stateful Structured Streaming micro-batch engine with checkpoint directory |
+| **Model Auto-Training (`mlops-training`)**<br>`PySpark 4.2.0 / Python 3.12` | — *(Scheduled Batch)* | `CronJob`<br>(`demand-model-training-scheduler`) | CPU: `1000m` / `4000m`<br>Mem: `2Gi` / `4Gi`<br>Storage: `1Gi` / `2Gi` | AWS Glue target | Internal Parquet access & MLflow experiment logging token | Ephemeral batch training container built from `Dockerfile.training`, published as `georgegxx/mlops-training`, and tracked in SonarCloud as `msa-mlops-training`. Orchestrated via CronJob `demand-model-training-scheduler` or Compose service `demand-model-training`. |
+| **ArgoCD GitOps Console**<br>`v3.6.1 (Chart 10.14.0)` | Container `8088`<br>*(host `8088`)* | `Deployment`<br>(NodePort `30443` / HTTP `30088`) | CPU: `200m` / `800m`<br>Mem: `256Mi` / `1024Mi` | AWS EKS GitOps target | Keycloak OIDC SSO (`microservices-realm`), least-privilege RBAC (`role:readonly` default) | Stateful GitOps repository cache & Kubernetes state reconciler |
+| **Backstage IDP**<br>`v1.56.3` | Container `7007`<br>*(host `7007`)* | `Deployment`<br>(ClusterIP `:7007`) | CPU: `100m` / `500m`<br>Mem: `256Mi` / `512Mi` | AWS EKS target (deployment gated) | Keycloak OIDC SSO (`microservices-realm`), non-root UID 10001 | Stateless Interactive Internal Developer Portal (Catalog, Live Cluster Probe, API Explorer, Scaffolder, TechDocs) |
 
 ---
 
@@ -281,7 +283,7 @@ mindmap
 * **Centralized Secrets with HashiCorp Vault:** Dynamic secret generation and encryption-as-a-service (Transit Engine) replacing static environment variables.
 * **Policy-as-Code (OPA & Gatekeeper):** Automated admission controller rules blocking privileged containers, enforced CPU/memory limits, mandatory labels, and prohibiting default `ServiceAccount` usage.
 * **Least-Privilege RBAC & Hardened Distroless Runtimes:** Dedicated `*-sa` ServiceAccounts with `automountServiceAccountToken: false`, non-root distroless container images for backend microservices (`gcr.io/distroless/java21-debian13:nonroot`), and zero-CVE non-root distroless Nginx (`cgr.dev/chainguard/nginx:latest` UID 65532) for the frontend SPA across `dev`, `staging`, and `prod`.
-* **Cryptographic Supply-Chain Verification (Sigstore Cosign):** The public key (`devsecops/compliance/cosign/cosign.pub`) and signed provenance manifest (`supply-chain-manifest.json` + `.sigstore.json` bundle) are verified by local, GitHub Actions, Azure DevOps, Bitbucket, and multi-cloud pre-deploy gates with transparency-log checks enabled by default. These checks verify the manifest, not an individual signature for each pipeline-built image; cloud deployments pin resolved image digests.
+* **Cryptographic Supply-Chain Verification (Sigstore Cosign):** The public key (`devsecops/compliance/cosign/cosign.pub`) and signed provenance manifest (`supply-chain-manifest.json` + `.sigstore.json` bundle) are verified by local and GitHub Actions checks; AWS deployment gates are conditional with transparency-log checks enabled by default. These checks verify the manifest, not an individual signature for each pipeline-built image; cloud deployments pin resolved image digests.
 
 ### 4. 🧪 Automated MLOps & Demand Forecasting
 * **Kafka Structured Streaming to Parquet:** Real-time ingestion of `DELIVERED` orders into partitioned Parquet (`/data/sales_parquet/date=YYYY-MM-DD`) with durable Spark checkpoints and zero local CSV dependencies.
@@ -332,9 +334,9 @@ To avoid ambiguity across CI/CD, container registries, Kubernetes, and local env
 
 ---
 
-## 🔒 Secret Management with HashiCorp Vault (Multi-Cloud & Local)
+## 🔒 Secret Management with HashiCorp Vault (AWS & Local)
 
-The platform provides enterprise-grade secret management across **4 distinct architectural patterns** designed to balance zero-cost developer velocity with high-security multi-cloud compliance. Each approach enforces **Least-Privilege Policies** with service-level isolation.
+The platform provides enterprise-grade secret management across **4 distinct architectural patterns** designed to balance zero-cost developer velocity with high-security AWS compliance. Each approach enforces **Least-Privilege Policies** with service-level isolation.
 
 ---
 
@@ -383,7 +385,7 @@ The platform provides enterprise-grade secret management across **4 distinct arc
   * ✅ **Pros:** Native Java lifecycle control, transparent automated database lease renewal (`Renewable` tokens), zero sidecar container overhead, granular field mapping via Spring property sources.
   * ⚠️ **Cons:** Adds 2–4 seconds of cold-start latency to JVM startup; creates hard runtime coupling (if Vault is unreachable at startup, the microservice fails with `ApplicationContextException` unless configured with `fail-fast=false`); requires Vault client libraries inside the JVM classpath.
 * **Recommendation:**
-  * **Best for:** Services requiring **dynamic database credential rotation on-the-fly** (ephemeral PostgreSQL users with 1h TTL) without restarting the pod, or when running microservices standalone on bare VMs/EC2/Compute Engine without Kubernetes.
+  * **Best for:** Services requiring **dynamic database credential rotation on-the-fly** (ephemeral PostgreSQL users with 1h TTL) without restarting the pod, or when running microservices standalone on EC2 instances without Kubernetes.
 
 ---
 
@@ -391,7 +393,7 @@ The platform provides enterprise-grade secret management across **4 distinct arc
 
 * **Operational Mechanism:**
   * Decouples the application code entirely from HashiCorp Vault using a Kubernetes-native controller pattern.
-  * An operator (e.g., **External Secrets Operator** via `SecretStore` & `ExternalSecret`, or the **Azure Key Vault / AWS Secrets Store CSI Driver** with `SecretProviderClass`) periodically polls Vault or Cloud Key Vaults.
+  * An operator (e.g., **External Secrets Operator** via `SecretStore` & `ExternalSecret`, or the **AWS Secrets Store CSI Driver** with `SecretProviderClass`) periodically polls Vault or Cloud Key Vaults.
   * The operator synchronizes secrets directly into standard Kubernetes `Secret` resources (`name: microservices-secrets`).
   * The Helm chart Deployment templates ([`deploy/helm/charts/products-service/templates/deployment.yaml`](../../deploy/helm/charts/products-service/templates/deployment.yaml)) consume the secrets transparently via `envFrom.secretRef` or volume mounts.
 * **`VAULT_ENABLED` Environment Variable Setting:**
@@ -407,14 +409,14 @@ The platform provides enterprise-grade secret management across **4 distinct arc
   * ✅ **Pros:**
     * **Zero JVM Overhead:** No Vault client libraries, zero JVM cold-start latency impact.
     * **Resilience:** Pods restart and scale instantly even during temporary Vault outages because the native `microservices-secrets` Secret persists in the cluster.
-    * **Multi-Cloud Portability:** Workload manifests are 100% cloud-agnostic; switching secret backends (AWS Secrets Manager, Azure Key Vault, HashiCorp Vault) requires zero application code changes.
+    * **AWS integration:** Workload manifests consume standard Kubernetes Secrets populated by the configured AWS secret integration or Vault without application-specific provider calls.
   * ⚠️ **Cons:** Relies on cluster-level operator installation; secrets exist as base64-encoded Kubernetes `Secret` objects in etcd (must be protected by etcd encryption-at-rest in production).
 * **Recommendation:**
-  * 🌟 **PRIMARY PRODUCTION STANDARD for Kubernetes & Cloud (AWS EKS, Azure AKS, Google Cloud GKE, and Minikube GitOps).**
+  * 🌟 **RECOMMENDED TARGET for AWS EKS and local Minikube GitOps; AWS deployment remains gated.**
 
 ---
 
-### 4. Approach D: Kubernetes Multi-Cloud Vault Agent Sidecar Injector
+### 4. Approach D: Kubernetes AWS Vault Agent Sidecar Injector
 
 * **Operational Mechanism:**
   * Uses the official HashiCorp Vault Agent Injector mutating admission webhook.
@@ -425,8 +427,6 @@ The platform provides enterprise-grade secret management across **4 distinct arc
 * **Environment Configurations:**
   * **Minikube:** Manifests in [`deploy/kubernetes/minikube/vault/`](../../deploy/kubernetes/minikube/vault/) with RBAC. Configure isolated service policies through `.\platform-minikube.ps1 vault -VaultAction k8s-auth`; the `products-service-vault-demo` uses its dedicated `products-service-role`.
   * **AWS EKS:** Helm values in [`deploy/kubernetes/eks/vault/vault-helm-values-eks.yaml`](../../deploy/kubernetes/eks/vault/vault-helm-values-eks.yaml) featuring **AWS KMS Auto-Unseal** and **IRSA** (IAM Roles for Service Accounts).
-  * **Azure AKS:** Helm values in [`deploy/kubernetes/aks/vault/vault-helm-values-aks.yaml`](../../deploy/kubernetes/aks/vault/vault-helm-values-aks.yaml) featuring **Azure Key Vault KMS Auto-Unseal** and **Workload Identity**.
-  * **Google Cloud GKE:** Helm values in [`deploy/kubernetes/gke/vault/vault-helm-values-gke.yaml`](../../deploy/kubernetes/gke/vault/vault-helm-values-gke.yaml) featuring **Cloud KMS Auto-Unseal** and **GCP Workload Identity**.
   * **Demo Deployment:** Test sidecar injection with [`deploy/kubernetes/minikube/vault/demo-vault-agent-inject.yaml`](../../deploy/kubernetes/minikube/vault/demo-vault-agent-inject.yaml).
   * **Vault 2.2.0 runtime requirement:** Set `disable_mlock = true` in the Vault server configuration. This is present in Compose and Minikube; cloud Helm overlays must keep the same setting because the 2.2.0 container no longer includes the `IPC_LOCK` capability.
 * **Pros & Cons:**
@@ -455,9 +455,9 @@ The platform provides enterprise-grade secret management across **4 distinct arc
 
 ### 💡 Operational Summary & Best Practices
 
-1. **Deploying to Cloud (EKS / AKS / GKE):**
+1. **Deploying to the AWS EKS target (gated):**
    * Keep **`VAULT_ENABLED: "false"`** in your Helm chart values ([`deploy/helm/microservices-umbrella/values.yaml`](../../deploy/helm/microservices-umbrella/values.yaml#L46)).
-   * Allow the cluster operator (External Secrets Operator or Azure Key Vault CSI Provider) to sync secrets to `microservices-secrets`. This delivers the fastest deployment rollouts, zero cold-start penalty, and highest resilience against transient network blips.
+   * Allow the cluster operator (External Secrets Operator or AWS Secrets and Configuration Provider (ASCP)) to sync secrets to `microservices-secrets`. This delivers the fastest deployment rollouts, zero cold-start penalty, and highest resilience against transient network blips.
    * The umbrella chart deliberately does **not** create this Secret. Provision it in every target namespace before syncing the Argo CD application; do not pass credentials through Helm values or `--set`, because Helm stores release values in its release records. The sample EKS values contain no secret payload. Minikube's bootstrap script seeds the Secret outside Helm for the `auth`, `data`, and `dev` namespaces.
 2. **Developing Locally:**
    * Run `.\platform-minikube.ps1 up` (starts Minikube and seeds Vault automatically).
@@ -514,13 +514,11 @@ To balance zero-downtime rolling upgrades with single-replica stateful integrity
 
 ---
 
-## 🗺️ Multi-Cloud & Multi-CI/CD Matrix (Model 2: L4 NLB + Dedicated Ingress + Istio Mesh)
+## 🗺️ AWS Cloud & GitHub Actions Mapping (Model 2: L4 NLB + Dedicated Ingress + Istio Mesh)
 
-| Target Cloud | Ingress Controller (L7) | Cloud Load Balancer (L4) | Edge WAF & DDoS Protection | Service Mesh & Observability | CI / CD Engine |
+| Target | Ingress Controller (L7) | Cloud Load Balancer (L4) | Edge WAF & DDoS Protection | Service Mesh & Observability | CI / CD Engine |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **AWS Cloud (EKS)** | **Istio Ingress Gateway** (`istio-system/istio-ingressgateway`) | **AWS Network Load Balancer (NLB)** | **AWS WAFv2** (CloudFront Edge Rulesets) | **Istio Envoy** (`mTLS STRICT`) + Kiali | GitHub Actions + ArgoCD |
-| **Azure Cloud (AKS)** | **Istio Ingress Gateway** (`istio-system/istio-ingressgateway`) | **Azure Standard Load Balancer (SLB)** | **Azure Front Door Premium WAF** (OWASP DRS 2.1) | **Istio Envoy** (`mTLS STRICT`) + Kiali | Azure DevOps Unified Pipeline |
-| **Google Cloud (GCP)** | **Istio Ingress Gateway** (`istio-system/istio-ingressgateway`) | **GCP Passthrough Network Load Balancer** | **Google Cloud Armor** (Security Policy + CDN) | **Istio Envoy** (`mTLS STRICT`) + Kiali | Bitbucket Pipelines + ArgoCD |
 
 ### ✅ Canonical Edge Standard (Production Rule)
 The project uses a single public ingress pattern across all environments:
@@ -532,15 +530,8 @@ The project uses a single public ingress pattern across all environments:
 
 ### Kubernetes cluster topology
 
-Terraform defines **12 cloud clusters**, four per cloud provider. Each provider
-root uses the `dev`, `staging`, and `prod` workspaces: dev and staging each
-provision one cluster, while prod provisions two independent production data
-planes. Shared networking and managed data services remain single resources
-per environment. The second production Azure cluster has a dedicated subnet;
-the second production GKE cluster has dedicated Pod/Service secondary ranges
-and a separate control-plane CIDR. See the [multi-cloud Terraform guide](./MULTI_CLOUD_INFRASTRUCTURE.md)
-for names, workspace setup, and plan-before-apply guidance.
-- Local Minikube and remote cloud clusters follow the same Istio ingress model; the difference is only the underlying provider and the operational context
+The AWS Terraform root describes one dev cluster, one staging cluster, and two production EKS data planes with shared AWS networking and managed services. This is a target topology, not confirmation of deployed infrastructure. See [AWS Cloud Infrastructure](./AWS_CLOUD_INFRASTRUCTURE.md) for the current repository scope and guarded operation guidance.
+- Local Minikube and the AWS target use the same Istio ingress model; cloud resources are gated.
 
 This avoids conflicts between NGINX, Traefik, Kong and Istio and keeps policy enforcement, traffic shaping and mTLS in one standard mesh control plane.
 
@@ -602,10 +593,10 @@ To balance enterprise cloud scalability with zero-cost local developer ergonomic
 
 ```mermaid
 flowchart TD
-    subgraph CloudModel["☁️ Multi-Cloud Production (AWS • Azure • GCP)"]
-        BrowserCloud([🌐 Global Client]) --> CloudCDN["Global Edge CDN + WAF<br/>(CloudFront / Front Door / Cloud Armor)"]
-        CloudCDN -->|Default '/*': Cached Static Assets| BucketStorage["Cloud Storage Bucket<br/>(AWS S3 / Azure Blob / GCP GCS)<br/>index.html, *.js, *.css (OAC Protected)"]
-        CloudCDN -->|Dynamic '/api/*' & '/realms/*'| CloudNLB["L4 Network Load Balancer<br/>(AWS NLB / Azure SLB / GCP NLB)"]
+    subgraph CloudModel["☁️ AWS Cloud Target (deployment gated)"]
+        BrowserCloud([🌐 Global Client]) --> CloudCDN["CloudFront + AWS WAF"]
+        CloudCDN -->|Default '/*': Cached Static Assets| BucketStorage["AWS S3 bucket<br/>index.html, *.js, *.css (OAC Protected)"]
+        CloudCDN -->|Dynamic '/api/*' & '/realms/*'| CloudNLB["AWS Network Load Balancer"]
         CloudNLB --> CloudIngress["Istio Ingress Gateway<br/>(Envoy)"]
         CloudIngress --> CloudMesh["Istio Envoy Mesh (mTLS)"]
     end
@@ -622,8 +613,6 @@ In Docker Compose and Minikube, the frontend Nginx is the shared local edge for 
 | Deployment Environment | Frontend Delivery Mechanism | Backend Ingress Target | CDN & Edge Caching | Infrastructure Cost |
 | :--- | :--- | :--- | :--- | :--- |
 | **AWS EKS (`staging`/`prod`)** | **AWS S3 Assets Bucket** (`module.s3_assets`) | AWS NLB (`module.nlb`) | **CloudFront Distribution + WAFv2** (`s3Origin` + `nlbOrigin`) | Edge cached, zero pod CPU/RAM footprint |
-| **Azure AKS (`staging`/`prod`)** | **Azure Storage Account Blob** (`module.storage_account`) | Azure SLB (`istio_gateway_public_ip`) | **Azure Front Door Premium** (`static-frontend-group` + `aks-api-group`) | Edge cached, zero pod CPU/RAM footprint |
-| **Google Cloud GKE (`staging`/`prod`)** | **Google Cloud Storage Bucket** (`module.gcs`) | GCP Passthrough NLB (`api_backend`) | **Google Cloud Armor + Cloud CDN** (Backend Bucket + Backend Service) | Edge cached, zero pod CPU/RAM footprint |
 | **Local Minikube (`dev`)** | **Data Plane Pod** (`deploy/helm/charts/frontend` in `dev` ns) | Cosmo Router Gateway (`:8080`) | Minikube Ingress / Istio Gateway | **$0.00 / 100% Offline** |
 
 ---
@@ -1020,7 +1009,7 @@ This is a strong production baseline, and the repository is already close to it.
 
 ### 🗺️ Multi-Zone Topology & High-Availability Next Steps for Production (Cloud Day-2)
 
-While single-node local environments (like Minikube) run on a single machine without failure zones, production deployments on **AWS EKS**, **Azure AKS**, and **Google Cloud GKE** must tolerate the loss of an entire cloud Availability Zone (AZ) or physical worker node.
+While single-node local environments (like Minikube) run on a single machine without failure zones, the AWS EKS target must tolerate the loss of an entire cloud Availability Zone (AZ) or physical worker node.
 
 #### 1. Pod Topology Spread Constraints (`topologySpreadConstraints`)
 To ensure replicas of each microservice (`products-service`, `orders-service`, etc.) are evenly distributed across cloud failure domains, incorporate `topologySpreadConstraints` in your Helm chart values for production (`values-prod.yaml`):
@@ -1069,7 +1058,7 @@ spec:
 
 ## 🛡️ Kubernetes RBAC Hardening & Multi-Environment Least-Privilege Security Model
 
-To protect against container escape, privilege escalation, and lateral movement across workloads, the Kubernetes runtime enforces strict **Role-Based Access Control (RBAC)** across all environments: **`dev` (Minikube)**, **`staging` (Cloud)**, and **`prod` (Multi-Cloud)**:
+To protect against container escape, privilege escalation, and lateral movement across workloads, the Kubernetes runtime enforces strict **Role-Based Access Control (RBAC)** across all environments: **`dev` (Minikube)**, **`staging` (Cloud)**, and **`prod` (AWS)**:
 
 ```mermaid
 flowchart TD

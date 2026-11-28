@@ -59,13 +59,13 @@ data:
 
     const CATALOG_DATA = {
       platform: {
-        title: 'Enterprise Multi-Cloud Internal Developer Portal',
+        title: 'Enterprise AWS Internal Developer Portal',
         version: 'Backstage v1.56.3 • Argo CD v3.6.1 (Chart 10.14.0)',
         keycloakRealm: 'microservices-realm',
         releasePolicy: 'Immutable SemVer Only (Max 2 Docker Hub versions: Active N + Rollback N-1)'
       },
       groups: [
-        { name: 'group:platform-admins', displayName: 'Platform Engineering & Cloud Admins', email: 'platform-admins@georgegxx.dev', description: 'Platform Engineering, Cloud Infrastructure (AWS/Azure/GCP), IAM, and Zero-Trust Security Administrators (Keycloak OIDC group)' },
+        { name: 'group:platform-admins', displayName: 'Platform Engineering & Cloud Admins', email: 'platform-admins@georgegxx.dev', description: 'Platform Engineering, AWS cloud infrastructure, IAM, and Zero-Trust Security Administrators (Keycloak OIDC group)' },
         { name: 'group:devops-engineers', displayName: 'DevSecOps & SRE Team', email: 'devops@georgegxx.dev', description: 'DevSecOps pipelines, GitOps (Argo CD 3.6.1), LGTM Observability, Kiali Service Mesh, and OpenCost FinOps Team' },
         { name: 'group:developers', displayName: 'Application Engineering', email: 'developers@georgegxx.dev', description: 'Application Engineering Teams across Commerce, Fulfillment Logistics, Analytics, and MLOps' }
       ],
@@ -73,7 +73,7 @@ data:
         { name: 'commerce', owner: 'group:developers', description: 'Core e-commerce customer experience, product catalog, distributed order saga orchestration, and idempotent payment processing', systems: ['novashop-commerce-system'] },
         { name: 'fulfillment-logistics', owner: 'group:developers', description: 'TTL-bounded inventory reservation, warehouse fulfillment state machine, carrier tracking, and real-time SSE customer notifications', systems: ['supply-chain-fulfillment-system'] },
         { name: 'data-mlops', owner: 'group:developers', description: 'Real-time Kafka commercial telemetry analytics, SKU demand forecasting inference, and automated PySpark 4.0 / MLflow 3.11.1 model training', systems: ['intelligence-mlops-system'] },
-        { name: 'platform-engineering', owner: 'group:platform-admins', description: 'Multi-cloud Kubernetes dataplanes (AWS EKS, Azure AKS, GCP GKE), Federated GraphQL Gateway, Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability', systems: ['multi-cloud-platform-system'] }
+        { name: 'platform-engineering', owner: 'group:platform-admins', description: 'AWS EKS target data planes (deployment gated), Federated GraphQL Gateway, Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability', systems: ['aws-platform-system'] }
       ],
       components: [
         {
@@ -89,7 +89,7 @@ data:
         },
         {
           name: 'cosmo-router', title: 'WunderGraph Cosmo Federated GraphQL Router', type: 'service', lifecycle: 'production',
-          owner: 'group:platform-admins', system: 'multi-cloud-platform-system', domain: 'platform-engineering',
+          owner: 'group:platform-admins', system: 'aws-platform-system', domain: 'platform-engineering',
           tech: 'WunderGraph Cosmo Router 0.362.0 • Apollo Federation v2 • Go', port: 8080,
           docsUrl: 'http://localhost:8080', healthUrl: 'http://localhost:8080/health/ready',
           argoApp: 'microservices-dev', sonarKey: 'cosmo-router',
@@ -210,7 +210,7 @@ data:
         },
         {
           name: 'glitchtip-error-tracking', title: 'GlitchTip Application Error Tracking', type: 'service', lifecycle: 'production',
-          owner: 'group:devops-engineers', system: 'multi-cloud-platform-system', domain: 'platform-engineering',
+          owner: 'group:devops-engineers', system: 'aws-platform-system', domain: 'platform-engineering',
           tech: 'GlitchTip 7.0.0 • Sentry-compatible SDK ingestion • PostgreSQL 18 • Valkey 8', port: 8090,
           docsUrl: 'http://localhost:8090', healthUrl: 'http://localhost:8090/',
           argoApp: 'microservices-dev', sonarKey: 'N/A',
@@ -227,7 +227,7 @@ data:
           type: 'graphql',
           specVersion: 'Apollo Federation v2 (v2.3 / v2.5)',
           component: 'cosmo-router',
-          system: 'multi-cloud-platform-system',
+          system: 'aws-platform-system',
           domain: 'platform-engineering',
           owner: 'group:platform-admins',
           endpoint: 'http://localhost:8080',
@@ -486,14 +486,14 @@ data:
         }
       ],
       resources: [
-        { name: 'postgresql-databases', title: 'Database-per-Service PostgreSQL 18 Fleet', type: 'database', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18.6-alpine / AWS RDS / Azure Flexible Server / GCP Cloud SQL', description: '6 isolated relational databases: ms_products (db-products:5432), ms_orders (db-orders:5432), ms_inventory (db-inventory:5432), ms_payments (db-payments:5432), ms_fulfillment (db-fulfillment:5432), and ms_analytics (db-analytics:5432).' },
-        { name: 'kafka-event-streaming', title: 'Apache Kafka 4.2 KRaft / Managed Event Streaming', type: 'messaging-cluster', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'Apache Kafka 4.2 KRaft / AWS MSK / Azure Event Hubs / GCP Managed Kafka', description: 'Distributed event streaming backbone (orders-topic, orders-topic.DLT, payments-topic, fulfillment-topic) powering saga choreography and KEDA consumer-lag autoscaling.' },
-        { name: 'redis-distributed-cache', title: 'Redis 8 Distributed Cache & Rate-Limiter Store', type: 'cache', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'Redis 8.8.1-alpine / AWS ElastiCache / Azure Managed Redis / GCP Memorystore', description: 'Low-latency in-memory store backing product catalog caching (products-service) and distributed rate limiting.' },
-        { name: 'keycloak-identity-provider', title: 'Keycloak 26.6.1 Enterprise OIDC Identity Provider', type: 'identity-provider', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'Keycloak 26.6.1 (Realm: microservices-realm • RS256 JWKS)', description: 'Centralized OAuth2 / OIDC PKCE identity provider issuing JWTs for Novashop storefront, Cosmo Router @authenticated guards, Argo CD SSO, Grafana SSO, and Backstage IDP RBAC.' },
-        { name: 'hashicorp-vault-kms', title: 'HashiCorp Vault 1.21.4 & Cloud KMS Secret Store', type: 'secret-manager', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'HashiCorp Vault 1.21.4 + External Secrets / AWS KMS / Azure Key Vault / GCP Secret Manager', description: 'Dynamic secret engine, PKI certificate authority for Istio Ambient mTLS, and zero-trust secret injection.' },
-        { name: 'argocd-gitops-control-plane', title: 'Argo CD 3.6.1 GitOps Control Plane (Helm Chart 10.14.0)', type: 'gitops-controller', system: 'multi-cloud-platform-system', owner: 'group:devops-engineers', tech: 'Argo CD v3.6.1 • Helm 4.3.1 • KEDA • Rollout Health Gates', description: 'Declarative GitOps delivery engine managing Minikube (microservices-dev), Staging, and AWS EKS Primary (DP1) / Secondary (DP2) production dataplanes.' },
-        { name: 'lgtm-observability-stack', title: 'LGTM Observability, Kiali Mesh & OpenCost FinOps Stack', type: 'observability-platform', system: 'multi-cloud-platform-system', owner: 'group:devops-engineers', tech: 'Prometheus 89.2.2 • Grafana • Loki • Tempo 3.0.5 • Alloy • Kiali • OpenCost', description: 'Full-stack OpenTelemetry trace correlation, log aggregation, Prometheus SLO alerting, Istio Ambient mTLS topology, and FinOps cost allocation.' },
-        { name: 'glitchtip-storage', title: 'GlitchTip PostgreSQL & Valkey Storage', type: 'database-cache', system: 'multi-cloud-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18 • Valkey 8', description: 'Dedicated GlitchTip issue, project, and task/cache storage. Application event data remains separate from the LGTM metrics, logs, and traces stores.' }
+        { name: 'postgresql-databases', title: 'Database-per-Service PostgreSQL 18 Fleet', type: 'database', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18.6-alpine / AWS RDS target', description: '6 isolated relational databases: ms_products (db-products:5432), ms_orders (db-orders:5432), ms_inventory (db-inventory:5432), ms_payments (db-payments:5432), ms_fulfillment (db-fulfillment:5432), and ms_analytics (db-analytics:5432).' },
+        { name: 'kafka-event-streaming', title: 'Apache Kafka 4.2 KRaft / Managed Event Streaming', type: 'messaging-cluster', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'Apache Kafka 4.2 KRaft / AWS MSK target', description: 'Distributed event streaming backbone (orders-topic, orders-topic.DLT, payments-topic, fulfillment-topic) powering saga choreography and KEDA consumer-lag autoscaling.' },
+        { name: 'redis-distributed-cache', title: 'Redis 8 Distributed Cache & Rate-Limiter Store', type: 'cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'Redis 8.8.1-alpine / AWS ElastiCache target', description: 'Low-latency in-memory store backing product catalog caching (products-service) and distributed rate limiting.' },
+        { name: 'keycloak-identity-provider', title: 'Keycloak 26.6.1 Enterprise OIDC Identity Provider', type: 'identity-provider', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'Keycloak 26.6.1 (Realm: microservices-realm • RS256 JWKS)', description: 'Centralized OAuth2 / OIDC PKCE identity provider issuing JWTs for Novashop storefront, Cosmo Router @authenticated guards, Argo CD SSO, Grafana SSO, and Backstage IDP RBAC.' },
+        { name: 'hashicorp-vault-kms', title: 'HashiCorp Vault 1.21.4 & AWS KMS target secret store', type: 'secret-manager', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'HashiCorp Vault 1.21.4 + External Secrets / AWS KMS target', description: 'Dynamic secret engine, PKI certificate authority for Istio Ambient mTLS, and zero-trust secret injection.' },
+        { name: 'argocd-gitops-control-plane', title: 'Argo CD 3.6.1 GitOps Control Plane (Helm Chart 10.14.0)', type: 'gitops-controller', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Argo CD v3.6.1 • Helm 4.3.1 • KEDA • Rollout Health Gates', description: 'Declarative GitOps delivery target for Minikube and AWS EKS; cloud synchronization is gated and live deployment is not verified.' },
+        { name: 'lgtm-observability-stack', title: 'LGTM Observability, Kiali Mesh & OpenCost FinOps Stack', type: 'observability-platform', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Prometheus 89.2.2 • Grafana • Loki • Tempo 3.0.5 • Alloy • Kiali • OpenCost', description: 'Full-stack OpenTelemetry trace correlation, log aggregation, Prometheus SLO alerting, Istio Ambient mTLS topology, and FinOps cost allocation.' },
+        { name: 'glitchtip-storage', title: 'GlitchTip PostgreSQL & Valkey Storage', type: 'database-cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18 • Valkey 8', description: 'Dedicated GlitchTip issue, project, and task/cache storage. Application event data remains separate from the LGTM metrics, logs, and traces stores.' }
       ],
       templates: [
         { name: 'spring-boot-microservice-golden-path', stackKey: 'spring-boot', title: 'Golden Path — Spring Boot 4 / Java 21 Microservice', language: 'Java 21 • Spring Boot 4', targetSystem: 'novashop-commerce-system', defaultPort: 8089, path: 'backstage/templates/spring-boot-microservice/template.yaml', features: ['Generational ZGC + non-root container (UID 1001)', 'OpenAPI Swagger UI + GraphQL Federation v2 subgraph', 'Helm subchart + KEDA CPU/Kafka autoscaler + PDB', 'Semgrep 1.110.0, Trivy 0.76.1, Cosign 3.1.3 & 2-version Docker Hub release retention'] },
@@ -1214,7 +1214,7 @@ data:
                   <option value="novashop-commerce-system">novashop-commerce-system</option>
                   <option value="supply-chain-fulfillment-system">supply-chain-fulfillment-system</option>
                   <option value="intelligence-mlops-system">intelligence-mlops-system</option>
-                  <option value="multi-cloud-platform-system">multi-cloud-platform-system</option>
+                  <option value="aws-platform-system">aws-platform-system</option>
                 </select>
               </div>
               <div>

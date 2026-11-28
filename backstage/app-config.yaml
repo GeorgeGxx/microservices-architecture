@@ -4,7 +4,7 @@
 # scaffolding portal. Runtime microservices and CI/CD never depend on Backstage.
 # ==============================================================================
 app:
-  title: Novashop Multi-Cloud Developer Portal
+  title: Novashop AWS Developer Portal
   baseUrl: ${BACKSTAGE_FRONTEND_URL:-http://localhost:3000}
 
 organization:

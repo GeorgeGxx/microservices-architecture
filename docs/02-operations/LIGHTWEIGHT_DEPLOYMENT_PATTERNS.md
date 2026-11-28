@@ -3,7 +3,7 @@
 > [!TIP]
 > 🧭 **[Enterprise Platform Hub](../../README.md)** > **02. Operations** > `LIGHTWEIGHT_DEPLOYMENT_PATTERNS.md`
 
-While full Kubernetes clusters (EKS, AKS, GKE) provide unmatched scalability and advanced traffic engineering (Istio, KEDA, GitOps), they introduce baseline overhead (~$73/mo fixed EKS control plane cost + multi-node pools). 
+While AWS EKS provides scalability and advanced traffic engineering (Istio, KEDA, GitOps), they introduce baseline overhead (~$73/mo fixed EKS control plane cost + multi-node pools).
 
 For startups, pilot environments, demos, staging tiers, or cost-conscious organizations, this guide introduces **two production-ready lightweight deployment alternatives**:
 
@@ -157,4 +157,4 @@ docker compose -f /opt/microservices/docker-compose.yml ps
 When traffic or organizational complexity grows beyond a single host:
 1. **Database Decoupling:** Migrate local containerized PostgreSQL to Amazon RDS Multi-AZ using AWS Database Migration Service (DMS).
 2. **Event Stream Decoupling:** Point microservices to Amazon Managed Streaming for Apache Kafka (MSK).
-3. **Switch to Minikube/EKS:** The application code, Dockerfiles, and Helm charts in `deploy/helm/charts/` remain reusable. Use `.\platform-multicloud.ps1 plan -Provider aws -Environment prod` and `apply` to provision EKS; CI publishes application images and the existing Argo CD Application reconciles the chart from its remote Git source.
+3. **Switch from Minikube to the AWS target:** The application code, Dockerfiles, and Helm charts in `deploy/helm/charts/` remain reusable. AWS Terraform and Argo CD operations are gated; use the reviewed GitHub Terraform workflow and the approved GitOps path described in [Cloud Deployment Status](../01-architecture/CLOUD_DEPLOYMENT_STATUS.md). This guide does not claim that EKS is provisioned or that a workstation command alone enables cloud delivery.

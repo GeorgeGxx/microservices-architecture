@@ -73,7 +73,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Domain
 metadata:
   name: platform-engineering
-  description: Multi-cloud Kubernetes dataplanes (AWS EKS, Azure AKS, GCP GKE), Federated GraphQL Gateway, Argo CD 3.6 GitOps, DevSecOps, Identity, and Observability
+  description: AWS Kubernetes dataplanes (AWS EKS, Azure AKS, GCP GKE), Federated GraphQL Gateway, Argo CD 3.6 GitOps, DevSecOps, Identity, and Observability
 spec:
   owner: group:platform-admins
 ---
@@ -123,8 +123,8 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
-  name: multi-cloud-platform-system
-  description: Multi-cloud Kubernetes foundation (AWS EKS DP1+DP2, Azure AKS DP1+DP2, GCP GKE DP1+DP2), Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability
+  name: aws-platform-system
+  description: AWS Kubernetes foundation (AWS EKS DP1+DP2, Azure AKS DP1+DP2, GCP GKE DP1+DP2), Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability
   tags:
     - aws-eks
     - azure-aks

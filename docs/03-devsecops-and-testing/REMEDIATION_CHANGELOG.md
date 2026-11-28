@@ -1,8 +1,10 @@
-# Multi-Cloud Architecture Audit & Controlled Remediation Changelog
+# AWS Architecture Audit & Controlled Remediation Changelog
+
+> **Historical record:** This changelog preserves notes from the original provider-era remediation work. It is not an operational guide or a statement of current deployments. The current cloud target for this repository is AWS; see [Cloud Deployment Status](../01-architecture/CLOUD_DEPLOYMENT_STATUS.md).
 
 ## Summary of Remediations Executed (`2026-10-30`)
 
-### 1. `P0` — Multi-Cloud Terraform & Production Dual-Dataplane Remediations
+### 1. `P0` — AWS Terraform & Production Dual-Dataplane Remediations
 
 - **AWS (`terraform/environments/aws/main.tf`, `outputs.tf`, `terraform/modules/aws/oidc_github/*`, `terraform/modules/aws/ecr/variables.tf`):**
   - Updated `allowed_security_group_ids` on `module.rds_postgres`, `module.elasticache_redis`, and `module.msk_kafka` to include both `module.eks.node_security_group_id` and `try(module.eks_dp2[0].node_security_group_id, null)`.
@@ -18,7 +20,7 @@
   - Set `deletion_protection = var.environment == "prod"` on `google_container_cluster.this` (protecting both `module.gke` and `module.gke_dp2` in production).
   - Updated `database_names` in `terraform/modules/gcp/cloudsql/variables.tf` to include all polyglot microservice databases (`ms_products`, `ms_inventory`, `ms_orders`, `ms_payments`, `ms_fulfillment`, `ms_analytics`, `keycloak_db`).
 
-### 2. `P1` — Argo CD GitOps & Multi-Cloud CI/CD Pipeline Remediations
+### 2. `P1` — Argo CD GitOps & AWS CI/CD Pipeline Remediations
 
 - **Argo CD (`argocd/appproject.yaml`, `argocd/application-prod.yaml`, `argocd/application-prod-dp2.yaml`):**
   - Replaced wildcards in `argocd/appproject.yaml` with explicit source repositories, cluster destinations (`https://kubernetes.default.svc` and `msa-aws-dp2-prod`), and Kubernetes resource whitelists.
@@ -38,7 +40,7 @@
 ### 3. `P2` — Helm Values & Static Verification
 
 - Created `deploy/helm/values/values-aks-staging.yaml`, `deploy/helm/values/values-gke-staging.yaml`, and `deploy/helm/values/values-gke-prod.yaml`.
-- Verified `terraform fmt -check -recursive`, `terraform validate` across AWS, Azure, and GCP, and `helm lint` across all 7 environment value files with 0 errors.
+- Verified `terraform fmt -check -recursive`, `terraform validate` across AWS, and `helm lint` across all 7 environment value files with 0 errors.
 
 ### 4. `P3` — Git Governance Enforcement, Manual Production Approval Gate & Paused Cloud Posture
 
@@ -47,3 +49,5 @@
 - Configured GitHub repository governance via `gh` CLI: environment branch policies (`dev` $\rightarrow$ `develop`, `staging` $\rightarrow$ `staging`, `production` $\rightarrow$ `master` with required reviewer), branch protection rules on `develop`, `staging`, and `master`, and `delete_branch_on_merge: true`.
 - Paused `staging` and `master` cloud deployments across GitHub Actions, Argo CD, Azure DevOps, and Bitbucket Pipelines until cloud environments are actively provisioned (documented with full reactivation and promotion runbooks in [`BRANCH_ENVIRONMENT_STRATEGY.md`](./BRANCH_ENVIRONMENT_STRATEGY.md)).
 - Translated all remaining Spanish comments and log strings in BCDR and operational scripts (`deploy/kubernetes/common/bcdr/velero-values.yaml`, `scripts/deploy-velero.sh`, `scripts/install-velero.sh`, `scripts/ci/*`, `scripts/prod/*`) to English.
+
+> **Historical record:** This changelog preserves notes from the original provider-era remediation work. It is not an operational guide or a statement of current deployments. The current cloud target for this repository is AWS; see [Cloud Deployment Status](../01-architecture/CLOUD_DEPLOYMENT_STATUS.md).

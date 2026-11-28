@@ -9,7 +9,7 @@
 
 ## 📌 Executive Summary & Architecture Alignment
 
-In a distributed, event-driven microservices architecture composed of independent runtimes (Spring Boot, Novashop React SPA, Cosmo Router GraphQL federation, PostgreSQL databases, Kafka/RabbitMQ events, and multi-cloud Kubernetes clusters), defects rarely originate from isolated unit code errors. Instead, the majority of critical outages stem from:
+In a distributed, event-driven microservices architecture composed of independent runtimes (Spring Boot, Novashop React SPA, Cosmo Router GraphQL federation, PostgreSQL databases, Kafka/RabbitMQ events, and AWS Kubernetes clusters), defects rarely originate from isolated unit code errors. Instead, the majority of critical outages stem from:
 
 1. **Schema and Contract Drift:** Breaking changes in federated GraphQL subgraphs or event payloads.
 2. **Destructive Database Mutations:** Premature column drops or synchronous migration locks.
@@ -79,7 +79,7 @@ An issue or user story is considered **Ready for Implementation** only when ever
 
 ## 🛡️ Definition of Done (DoD): Graduated 3-Tier Model
 
-Because microservices operate across isolated containers, federated gateways, GitOps controllers, and multi-cloud Kubernetes clusters, a single global DoD checklist is inadequate. We enforce a **Graduated 3-Tier DoD** mapped directly to the Git lifecycle.
+Because microservices operate across isolated containers, federated gateways, GitOps controllers, and AWS Kubernetes clusters, a single global DoD checklist is inadequate. We enforce a **Graduated 3-Tier DoD** mapped directly to the Git lifecycle.
 
 ---
 
@@ -114,7 +114,7 @@ Because microservices operate across isolated containers, federated gateways, Gi
 
 * **Objective:** Validate inter-service runtime contracts, GraphQL subgraph federation, dynamic security testing, and bounded load resilience in a multi-replica Kubernetes cluster.
 * **Target Branch:** Merging `develop` into `staging`.
-* **Execution:** GitHub Actions / Azure DevOps / Bitbucket Pipelines $\to$ ArgoCD sync to namespace `staging`.
+* **Execution:** GitHub Actions $\to$ ArgoCD sync to namespace `staging`.
 
 #### Mandatory Verification Criteria:
 - [ ] **Cosmo Router GraphQL Federated Composition:**
