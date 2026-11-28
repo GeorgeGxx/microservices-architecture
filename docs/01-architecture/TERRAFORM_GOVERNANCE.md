@@ -33,17 +33,17 @@ All three cloud roots resolve the active environment from `terraform.workspace` 
 
 ---
 
-## 4. Dedicated CI/CD & DevSecOps Host Tier (`terraform/environments/aws-ec2-compact/`)
+## 4. Compact Application EC2 Host (`terraform/environments/aws-ec2-compact/`)
 
-To support Jenkins Controller and DevSecOps Worker agents without incurring the overhead of a full multi-node EKS cluster for CI operations, the platform maintains a dedicated compact AWS EC2 environment:
+The compact EC2 root provisions an application host. Jenkins controller and build agents must be separate from this application target; Terraform does not create an ephemeral Ansible inventory as a tracked file.
 
 | Environment | Config File | Instance Type | vCPU / RAM | Storage | Primary Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`dev`** | `dev.example.tfvars` | `t3.xlarge` | 4 vCPU / 16 GB | 50 GiB GP3 | Jenkins Controller / single-node dev tests |
-| **`staging`** | `staging.example.tfvars` | `t3.2xlarge` | 8 vCPU / 32 GB | 80 GiB GP3 | Pre-production DevSecOps verification |
-| **`prod`** | `prod.example.tfvars` | `c6i.4xlarge` | 16 vCPU / 32 GB | 120 GiB GP3 | High-throughput concurrent CI/CD builds |
+| **`dev`** | `dev.example.tfvars` | `t3.xlarge` | 4 vCPU / 16 GB | 50 GiB GP3 | Compact application integration host |
+| **`staging`** | `staging.example.tfvars` | `t3.2xlarge` | 8 vCPU / 32 GB | 80 GiB GP3 | Application pre-production host |
+| **`prod`** | `prod.example.tfvars` | `c6i.4xlarge` | 16 vCPU / 32 GB | 120 GiB GP3 | Compact application host; Jenkins should use separate compute |
 
 ### Key Governance Features:
-1. **Dynamic Ansible Inventory Integration**: Generates `ansible/inventory/hosts.ini` dynamically with target groups `[microservices_hosts]`, `[jenkins_controller]`, and `[jenkins_worker]`.
-2. **Strict Security Group Ingress**: Restricts SSH (`22`), Jenkins UI (`8080`), and JNLP remoting (`50000`) strictly to the administrator's authorized `admin_cidr`, preventing exposure to the public internet.
-3. **Ansible Playbook Automation**: Consumed immediately by `ansible/playbooks/setup-jenkins-controller.yml` and `ansible/playbooks/setup-jenkins-worker.yml` for zero-touch configuration.
+1. **Ephemeral Ansible Inventory**: Terraform exports the EC2 address; deployment automation creates a short-lived inventory outside the repository. SSH key paths are supplied from the CI credential store, never stored in Terraform state.
+2. **Strict Security Group Ingress**: Restricts SSH (`22`) and direct Router access (`8080`) to the administrator's `admin_cidr`; only storefront HTTP (`80`) is public. HTTPS is not opened until a TLS termination endpoint is configured.
+3. **Separate Jenkins Compute**: This root provisions an application host only. Jenkins controllers and workers require separate infrastructure; WebSocket agent connections do not require exposing the legacy JNLP port (`50000`).

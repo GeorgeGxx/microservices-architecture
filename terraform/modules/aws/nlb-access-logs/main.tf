@@ -5,6 +5,7 @@ locals {
   log_prefix  = "access-logs"
 }
 
+# trivy:ignore:AVD-AWS-0089 This dedicated access-log sink is intentionally not self-logged to avoid recursive log-object delivery.
 resource "aws_s3_bucket" "this" {
   bucket        = local.bucket_name
   force_destroy = var.environment != "prod"

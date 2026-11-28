@@ -5,7 +5,10 @@
 # Local .terraform directories and plugin caches
 **/.terraform/*
 .terraform/
+
+# Lock provider selections for root deployments, not reusable child modules.
 .terraform.lock.hcl
+!environments/*/.terraform.lock.hcl
 
 # Local state and backup files (Remote backend in AWS S3 is used)
 *.tfstate

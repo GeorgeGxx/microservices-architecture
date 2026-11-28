@@ -34,12 +34,6 @@ variable "root_volume_size" {
   default     = 60
 }
 
-variable "ssh_private_key_path" {
-  description = "Local filesystem path to private SSH key for Ansible"
-  type        = string
-  default     = "~/.ssh/id_rsa"
-}
-
 variable "admin_cidr" {
   description = "CIDR block permitted for SSH management"
   type        = string

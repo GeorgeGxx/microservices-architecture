@@ -1,10 +1,18 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.10.0"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.40"
+      version = "~> 6.0"
     }
+  }
+
+  backend "s3" {
+    bucket       = "georgegxx-msa-tfstate-prod"
+    key          = "aws/ecs-fargate/microservices.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+    encrypt      = true
   }
 }
 
@@ -18,6 +26,8 @@ provider "aws" {
 data "aws_availability_zones" "available" {
   state = "available"
 }
+
+data "aws_caller_identity" "current" {}
 
 resource "aws_vpc" "ecs_vpc" {
   cidr_block           = var.vpc_cidr
@@ -120,14 +130,6 @@ resource "aws_security_group" "nlb_sg" {
   }
 
   ingress {
-    description = "Public HTTPS entry"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
     description = "Direct Cosmo Router probe"
     from_port   = 8080
     to_port     = 8080
@@ -136,6 +138,7 @@ resource "aws_security_group" "nlb_sg" {
   }
 
   egress {
+    description = "Allow return traffic to workloads inside the VPC"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -150,6 +153,7 @@ resource "aws_security_group" "ecs_sg" {
   vpc_id      = aws_vpc.ecs_vpc.id
 
   ingress {
+    description     = "Allow traffic from the public NLB to ECS tasks"
     from_port       = 0
     to_port         = 65535
     protocol        = "tcp"
@@ -157,13 +161,15 @@ resource "aws_security_group" "ecs_sg" {
   }
 
   ingress {
-    from_port = 0
-    to_port   = 65535
-    protocol  = "tcp"
-    self      = true
+    description = "Allow east-west traffic between ECS tasks"
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    self        = true
   }
 
   egress {
+    description = "Allow ECS tasks to reach image registries and external dependencies"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
@@ -278,11 +284,64 @@ resource "aws_service_discovery_http_namespace" "internal" {
   description = "ECS Service Connect discovery namespace"
 }
 
+# Encrypt the ECS log group with a customer-managed key scoped to this log group.
+resource "aws_kms_key" "ecs_logs" {
+  description             = "Encrypt ECS CloudWatch logs for ${var.project_name} (${var.environment})"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "EnableAccountKeyAdministration"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+        Action   = "kms:*"
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudWatchLogsForThisGroup"
+        Effect = "Allow"
+        Principal = {
+          Service = "logs.${var.aws_region}.amazonaws.com"
+        }
+        Action = [
+          "kms:Encrypt*",
+          "kms:Decrypt*",
+          "kms:ReEncrypt*",
+          "kms:GenerateDataKey*",
+          "kms:Describe*"
+        ]
+        Resource = "*"
+        Condition = {
+          ArnLike = {
+            "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/${var.project_name}"
+          }
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-ecs-logs"
+    Environment = var.environment
+    ManagedBy   = "Terraform"
+  }
+}
+
+resource "aws_kms_alias" "ecs_logs" {
+  name          = "alias/${var.project_name}-${var.environment}-ecs-logs"
+  target_key_id = aws_kms_key.ecs_logs.key_id
+}
+
 # CloudWatch Logs
-# nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
 resource "aws_cloudwatch_log_group" "ecs" {
   name              = "/ecs/${var.project_name}"
   retention_in_days = var.log_retention_days
+  kms_key_id        = aws_kms_key.ecs_logs.arn
 }
 
 # IAM Execution Role
@@ -408,6 +467,12 @@ resource "aws_ecs_service" "frontend" {
     subnets          = aws_subnet.private[*].id
     security_groups  = [aws_security_group.ecs_sg.id]
     assign_public_ip = false
+  }
+
+  # Frontend proxy routes use the Service Connect DNS alias of Cosmo Router.
+  service_connect_configuration {
+    enabled   = true
+    namespace = aws_service_discovery_http_namespace.internal.arn
   }
 
   load_balancer {

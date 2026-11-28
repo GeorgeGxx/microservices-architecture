@@ -1,14 +1,18 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.10.0"
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.40"
+      version = "~> 6.0"
     }
-    local = {
-      source  = "hashicorp/local"
-      version = "~> 2.4"
-    }
+  }
+
+  backend "s3" {
+    bucket       = "georgegxx-msa-tfstate-prod"
+    key          = "aws/ec2-compact/microservices.tfstate"
+    region       = "us-east-1"
+    use_lockfile = true
+    encrypt      = true
   }
 }
 
@@ -87,25 +91,9 @@ resource "aws_security_group" "compact_host" {
   }
 
   ingress {
-    description = "Public HTTPS"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Direct Cosmo Router probe or Jenkins Web UI (admin & intra-VPC WebSocket)"
+    description = "Direct Cosmo Router endpoint (administrator and VPC only)"
     from_port   = 8080
     to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr, aws_vpc.compact_vpc.cidr_block]
-  }
-
-  ingress {
-    description = "Jenkins Inbound Agent JNLP listener"
-    from_port   = 50000
-    to_port     = 50000
     protocol    = "tcp"
     cidr_blocks = [var.admin_cidr, aws_vpc.compact_vpc.cidr_block]
   }
@@ -178,27 +166,4 @@ resource "aws_eip" "compact_ip" {
   instance = aws_instance.compact_host.id
   domain   = "vpc"
   tags     = { Name = "${var.project_name}-compact-eip" }
-}
-
-# ==============================================================================
-# AUTOMATIC ANSIBLE INVENTORY GENERATION
-# ==============================================================================
-resource "local_file" "ansible_inventory" {
-  filename        = "${path.module}/../../../ansible/inventory/hosts.ini"
-  file_permission = "0600"
-  content         = <<-EOT
-[microservices_hosts]
-compact-node ansible_host=${aws_eip.compact_ip.public_ip} ansible_user=ubuntu ansible_ssh_private_key_file=${var.ssh_private_key_path}
-
-[jenkins_controller]
-compact-node ansible_host=${aws_eip.compact_ip.public_ip} ansible_user=ubuntu ansible_ssh_private_key_file=${var.ssh_private_key_path}
-
-[jenkins_worker]
-compact-node ansible_host=${aws_eip.compact_ip.public_ip} ansible_user=ubuntu ansible_ssh_private_key_file=${var.ssh_private_key_path}
-
-[all:vars]
-ansible_python_interpreter=/usr/bin/python3
-environment_tier=${var.environment}
-admin_cidr=${var.admin_cidr}
-EOT
 }

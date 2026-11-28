@@ -98,6 +98,7 @@ This pattern provisions a single high-performance EC2 instance (e.g. `t3.xlarge`
 ```bash
 cd terraform/environments/aws-ec2-compact
 terraform init
+terraform workspace select dev || terraform workspace new dev
 
 # Restrict SSH and direct Router access to your administrator IP/CIDR.
 export TF_VAR_admin_cidr="<your-public-ip>/32"
@@ -107,7 +108,7 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 > [!NOTE]
-> Terraform automatically generates the Ansible inventory file at `ansible/inventory/hosts.ini` with the assigned Elastic IP and SSH key parameters.
+> Terraform exposes the assigned host address as an output. Generate a temporary Ansible inventory from that value; never write a workstation SSH key path or deployment host into tracked files.
 
 #### Step 2: Execute the Ansible Configuration Playbook
 ```bash
@@ -124,19 +125,28 @@ Install the pinned Ansible collection before running the playbook:
 ```bash
 ansible-galaxy collection install -r requirements.yml
 
+# Build a temporary inventory from Terraform output; supply the deploy key
+# through a protected CI credential or ANSIBLE_PRIVATE_KEY_FILE.
+export ANSIBLE_PRIVATE_KEY_FILE="/path/to/managed/deploy-key"
+terraform -chdir=../terraform/environments/aws-ec2-compact output -raw public_ip > /tmp/compact-host
+{
+  printf '[microservices_hosts]\ncompact-node ansible_host=%s ansible_user=ubuntu\n\n' "$(cat /tmp/compact-host)"
+  printf '[microservices_hosts:vars]\nansible_python_interpreter=/usr/bin/python3\nadmin_cidr=%s\n' "$TF_VAR_admin_cidr"
+} > /tmp/compact-inventory.ini
+
 # Verify host connectivity
-ansible -i inventory/hosts.ini microservices_hosts -m ping
+ansible -i /tmp/compact-inventory.ini microservices_hosts -m ping
 
 # Run the playbook with the explicit local environment file. It will refuse to
 # copy .env.example or any other file unless the operator provides its path.
-MICROSERVICES_ENV_FILE="$PWD/.env" ansible-playbook -i inventory/hosts.ini playbooks/deploy-compact-stack.yml
+MICROSERVICES_ENV_FILE="$PWD/.env" ansible-playbook -i /tmp/compact-inventory.ini playbooks/deploy-compact-stack.yml
 ```
 The compact Compose template requires `IMAGE_TAG` and never follows `latest`. GitHub Actions blocks fixed CRITICAL Trivy vulnerabilities; HIGH findings and IaC configuration findings remain in audit mode, and Gitleaks blocks detected secrets.
 
 #### Step 3: Verification & Health Checks
 The playbook automatically runs post-deployment verification against Cosmo Router (`:8080/health`) and the Storefront (`:80`). You can also inspect running containers directly:
 ```bash
-ssh -i ~/.ssh/id_rsa ubuntu@<PUBLIC_IP>
+ssh -i "$ANSIBLE_PRIVATE_KEY_FILE" ubuntu@<PUBLIC_IP>
 docker compose -f /opt/microservices/docker-compose.yml ps
 ```
 

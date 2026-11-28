@@ -19,6 +19,8 @@
           - microservices_env_file is match('^(?:/|[A-Za-z]:[\\\\/])')
           - microservices_env_file | basename != '.env.example'
           - admin_cidr | length > 0
+          - admin_cidr != '0.0.0.0/0'
+          - admin_cidr is match('^(?:[0-9]{1,3}\.){3}[0-9]{1,3}/(?:[0-9]|[12][0-9]|3[0-2])$')
         fail_msg: >-
           Set MICROSERVICES_ENV_FILE to an absolute, deployment-specific .env file
           (never .env.example) and define admin_cidr in the inventory.
@@ -95,14 +97,11 @@
         - "22"
         - "8080"
 
-    - name: Allow public storefront HTTP and HTTPS
+    - name: Allow public storefront HTTP
       community.general.ufw:
         rule: allow
-        port: "{{ item }}"
+        port: "80"
         proto: tcp
-      loop:
-        - "80"
-        - "443"
 
     - name: Restrict direct GraphQL Router access to the administrator network
       community.general.ufw:
