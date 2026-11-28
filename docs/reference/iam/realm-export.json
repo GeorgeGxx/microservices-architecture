@@ -35,7 +35,7 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": true,
   "editUsernameAllowed": false,
-  "bruteForceProtected": false,
+  "bruteForceProtected": true,
   "permanentLockout": false,
   "maxTemporaryLockouts": 0,
   "bruteForceStrategy": "MULTIPLE",
@@ -769,6 +769,43 @@
       ]
     },
     {
+      "id": "a7f1e2c4-8b5a-4d1c-9e3f-1a2b3c4d5e6f",
+      "clientId": "microservices_frontend",
+      "name": "Microservices Storefront (Public PKCE)",
+      "description": "Public OIDC PKCE client for React storefront",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "redirectUris": [
+        "http://localhost:*",
+        "http://127.0.0.1:*",
+        "http://192.168.49.2:*"
+      ],
+      "webOrigins": [
+        "http://localhost:*",
+        "http://127.0.0.1:*",
+        "http://192.168.49.2:*",
+        "+"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
       "id": "cce1cea9-06c4-4e9f-ac77-bc688cef58eb",
       "clientId": "microservices_client",
       "name": "Microservices Client",
@@ -786,7 +823,9 @@
         "http://localhost:8080/login/oauth2/code/keycloak"
       ],
       "webOrigins": [
-        "/*"
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8080"
       ],
       "notBefore": 0,
       "bearerOnly": false,

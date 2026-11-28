@@ -266,8 +266,8 @@ if (-not $clients -or $clients.Count -eq 0) {
         clientId = "microservices_frontend"
         enabled = $true
         publicClient = $true
-        redirectUris = @("*", "http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
-        webOrigins = @("*", "+")
+        redirectUris = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
+        webOrigins = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*", "+")
         protocol = "openid-connect"
         standardFlowEnabled = $true
         directAccessGrantsEnabled = $true
@@ -280,8 +280,8 @@ if (-not $clients -or $clients.Count -eq 0) {
         clientId = "microservices_frontend"
         enabled = $true
         publicClient = $true
-        redirectUris = @("*", "http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
-        webOrigins = @("*", "+")
+        redirectUris = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*")
+        webOrigins = @("http://localhost:*", "http://127.0.0.1:*", "http://192.168.49.2:*", "+")
         protocol = "openid-connect"
         standardFlowEnabled = $true
         directAccessGrantsEnabled = $true
