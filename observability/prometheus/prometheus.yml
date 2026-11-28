@@ -99,7 +99,6 @@ scrape_configs:
     metrics_path: /v1/sys/metrics
     params:
       format: ['prometheus']
-    bearer_token: 'root'
     static_configs:
       - targets: ['vault:8200']
         labels:

@@ -82,6 +82,8 @@ class EcommerceMCPServer:
         order_id = raw_order_id.upper()
         if not raw_order_id:
             return {"success": False, "error": "Order ID or tracking number is required."}
+        if not all(ch.isalnum() or ch in ("-", "_") for ch in raw_order_id) or len(raw_order_id) > 64:
+            return {"success": False, "error": "Invalid order ID or tracking number format."}
 
         if httpx and raw_order_id:
             try:
