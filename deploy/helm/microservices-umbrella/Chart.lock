@@ -22,9 +22,9 @@ dependencies:
   version: 1.0.2
 - name: analytics-service
   repository: file://../charts/analytics-service
-  version: 1.0.3
+  version: 1.0.4
 - name: ai-service
   repository: file://../charts/ai-service
   version: 1.0.1
-digest: sha256:74e1b6335523387d83c98ecd0ffc72f47c7a058dc1c3d9ccdc70f134b3ad720b
-generated: "2026-11-28T20:10:06.7718428-06:00"
+digest: sha256:d389494c59e4fa97736a0a295b4d79b9c60b315ac6ac425f31dc1ba20e990a22
+generated: "2026-11-28T20:12:51.308712-06:00"

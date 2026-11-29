@@ -620,7 +620,7 @@ services:
       KAFKA_ORDERS_TOPIC: orders-topic
       KAFKA_PAYMENTS_TOPIC: payments-topic
       KAFKA_FULFILLMENT_TOPIC: fulfillment-topic
-      KAFKA_GROUP_ID: analytics-service-group-v2
+      KAFKA_GROUP_ID: analytics-service-group-v3
       CART_ABANDONMENT_WINDOW_MINUTES: "30"
       CART_ABANDONMENT_LOOKBACK_HOURS: "24"
       ENV: production

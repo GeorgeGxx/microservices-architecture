@@ -35,10 +35,10 @@ keda:
   kafka:
     enabled: true
     bootstrapServers: kafka.data.svc.cluster.local:9092
-    consumerGroup: analytics-service-group-v2
+    consumerGroup: analytics-service-group-v3
+    offsetResetPolicy: earliest
     topic: orders-topic
     lagThreshold: "10"
-    offsetResetPolicy: latest
   prometheus:
     enabled: false
     serverAddress: "http://kube-prometheus-kube-prome-prometheus.observability.svc.cluster.local:9090"
@@ -63,7 +63,7 @@ env:
   KAFKA_ORDERS_TOPIC: "orders-topic"
   KAFKA_PAYMENTS_TOPIC: "payments-topic"
   KAFKA_FULFILLMENT_TOPIC: "fulfillment-topic"
-  KAFKA_GROUP_ID: "analytics-service-group-v2"
+  KAFKA_GROUP_ID: "analytics-service-group-v3"
   CART_ABANDONMENT_WINDOW_MINUTES: "30"
   CART_ABANDONMENT_LOOKBACK_HOURS: "24"
 
