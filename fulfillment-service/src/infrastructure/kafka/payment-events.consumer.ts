@@ -1,4 +1,5 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger, Optional, Inject } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Kafka, Consumer, CompressionTypes, CompressionCodecs } from 'kafkajs';
@@ -77,13 +78,19 @@ export class PaymentEventsConsumer implements OnModuleInit, OnModuleDestroy {
             const parsed = parseCloudEvent(raw);
 
             // Exactly-once semantic idempotency check
-            const messageId =
-              parsed.id ||
-              message.key?.toString() ||
-              `${topic}:${(parsed.data as any).orderNumber || (parsed.data as any).order_number || 'none'}:${message.offset}`;
+            const orderNumber =
+              (parsed.data as any).orderNumber || (parsed.data as any).order_number || 'none';
+            const eventIdentity = [
+              topic,
+              parsed.eventType.toUpperCase(),
+              parsed.id || message.key?.toString() || `${orderNumber}:${message.offset}`,
+            ].join(':');
+            const messageId = createHash('sha256').update(eventIdentity).digest('hex');
 
             if (this.idempotencyService && (await this.idempotencyService.isProcessed(messageId))) {
-              this.logger.debug(`Skipping already processed message #${messageId} on topic ${topic}`);
+              this.logger.debug(
+                `Skipping duplicate ${parsed.eventType} event for order #${orderNumber} on topic ${topic}`,
+              );
               return;
             }
 
