@@ -4383,7 +4383,6 @@ stringData:
 
         "build" {
             Show-Banner "Build Microservice & Frontend Container Images From Source"
-            Assert-LocalJavaMavenToolchain
             $cleanSvc = $TargetService -replace "^georgegxx/", ""
             $buildAllScript = Join-Path $scriptsDir "build-all.py"
             if (Test-Path $buildAllScript) {

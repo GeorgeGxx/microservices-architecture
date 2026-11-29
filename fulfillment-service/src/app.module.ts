@@ -3,8 +3,11 @@ import { APP_FILTER } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { FulfillmentModule } from './fulfillment.module';
+import { OutboxEventOrmEntity } from './infrastructure/persistence/entities/outbox-event.orm-entity';
+import { ProcessedMessageOrmEntity } from './infrastructure/persistence/entities/processed-message.orm-entity';
 import { ShipmentOrmEntity } from './infrastructure/persistence/entities/shipment.orm-entity';
 import { TrackingEventOrmEntity } from './infrastructure/persistence/entities/tracking-event.orm-entity';
+import { CreateFulfillmentSchema1795900000000 } from './infrastructure/persistence/migrations/create-fulfillment-schema-1795900000000';
 
 @Module({
   imports: [
@@ -16,8 +19,10 @@ import { TrackingEventOrmEntity } from './infrastructure/persistence/entities/tr
       username: process.env.DB_USER || 'postgres',
       password: process.env.DB_PASSWORD || 'admin',
       database: process.env.DB_NAME || 'ms_fulfillment',
-      entities: [ShipmentOrmEntity, TrackingEventOrmEntity],
-      synchronize: process.env.NODE_ENV !== 'production', // Disabled in production to prevent destructive schema drift
+      entities: [ShipmentOrmEntity, TrackingEventOrmEntity, OutboxEventOrmEntity, ProcessedMessageOrmEntity],
+      migrations: [CreateFulfillmentSchema1795900000000],
+      migrationsRun: true,
+      synchronize: false,
       logging: process.env.NODE_ENV === 'development',
       retryAttempts: 15,
       retryDelay: 2000,
