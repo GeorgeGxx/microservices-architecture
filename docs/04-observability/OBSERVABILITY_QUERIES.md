@@ -161,11 +161,11 @@ sum by (reason) (ecommerce_payment_refunds_total) or vector(0)
 ```
 
 #### 📦 Shipment Lifecycle: Pickup, Dispatch & Delivery
-Current shipment counts from fulfillment-service. A completed purchase creates an `AWAITING_PICKUP` shipment; warehouse dispatch and customer delivery are separate lifecycle actions, so those counts remain at zero until the corresponding action occurs. The business dashboard includes all three stages:
+Mutually exclusive current-state counts from fulfillment-service, excluding canceled shipments. A completed purchase increases `AWAITING_PICKUP`. Warehouse dispatch moves that shipment into `DISPATCHED` or `IN_TRANSIT`; customer delivery moves it into `DELIVERED`. Thus each shipment appears in one stage at a time, and purchases alone should not increase dispatch or delivery:
 ```promql
 sum(ecommerce_shipments_total{status="AWAITING_PICKUP"}) or vector(0)
-sum(ecommerce_shipments_dispatched_total) or vector(0)
-sum(ecommerce_shipments_delivered_total) or vector(0)
+sum(ecommerce_shipments_total{status=~"DISPATCHED|IN_TRANSIT"}) or vector(0)
+sum(ecommerce_shipments_total{status="DELIVERED"}) or vector(0)
 ```
 
 #### 📊 Live SKU Inventory & Low-Stock Detection

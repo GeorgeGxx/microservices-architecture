@@ -9,7 +9,7 @@
   },
   "refresh": "5s",
   "schemaVersion": 39,
-  "version": 46,
+  "version": 47,
   "tags": [
     "business",
     "ecommerce",
@@ -965,7 +965,7 @@
       "id": 27,
       "type": "stat",
       "title": "\ud83d\udce6 Shipment Lifecycle: Pickup, Dispatch & Delivery",
-      "description": "Current shipment counts by lifecycle stage. New purchases appear as awaiting pickup; dispatch and delivery increase only when warehouse operations advance the shipment.",
+      "description": "Mutually exclusive counts of shipments in their current state (canceled shipments excluded). Purchases add to Awaiting Pickup; dispatch moves them to Dispatched / In Transit; delivery moves them to Delivered.",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -1009,15 +1009,15 @@
             "uid": "prometheus-ds",
             "type": "prometheus"
           },
-          "expr": "sum(ecommerce_shipments_dispatched_total) or vector(0)",
-          "legendFormat": "Dispatched from Warehouse"
+          "expr": "sum(ecommerce_shipments_total{status=~\"DISPATCHED|IN_TRANSIT\"}) or vector(0)",
+          "legendFormat": "Dispatched / In Transit"
         },
         {
           "datasource": {
             "uid": "prometheus-ds",
             "type": "prometheus"
           },
-          "expr": "sum(ecommerce_shipments_delivered_total) or vector(0)",
+          "expr": "sum(ecommerce_shipments_total{status=\"DELIVERED\"}) or vector(0)",
           "legendFormat": "Delivered to Customer"
         }
       ]
