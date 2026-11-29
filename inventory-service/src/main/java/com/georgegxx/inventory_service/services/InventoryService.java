@@ -56,6 +56,7 @@ public class InventoryService {
 
     // In-memory metrics state (enables O(1) reads with zero SQL queries during Prometheus scrapes)
     private AtomicLong totalStockState = new AtomicLong(0);
+    private AtomicLong compensationCountState = new AtomicLong(0);
     private Map<String, AtomicLong> skuStockState = new ConcurrentHashMap<>();
     private Map<String, AtomicLong> skuLowStockIndicator = new ConcurrentHashMap<>();
     private Counter stockDecrementsCounter;
@@ -75,6 +76,11 @@ public class InventoryService {
                 .description("Total available stock across all products in warehouse")
                 .register(this.meterRegistry);
 
+        Gauge.builder("inventory_compensations", this.compensationCountState,
+                atomicLong -> atomicLong != null ? atomicLong.doubleValue() : 0.0)
+                .description("Durable inventory compensations committed for cancelled orders")
+                .register(this.meterRegistry);
+
         // Pre-register counter for stock decrements to optimize throughput and memory allocations
         this.stockDecrementsCounter = Counter.builder("inventory_stock_decrements_total")
                 .description("Total stock units decremented across orders")
@@ -86,6 +92,7 @@ public class InventoryService {
 
         // Perform initial synchronization of stock counts from the database
         syncMetricsFromDatabase();
+        this.compensationCountState.set(this.compensationRepository.count());
     }
 
     /**
@@ -551,6 +558,8 @@ public class InventoryService {
             log.info("Inventory compensation for order #{} was already committed; ignoring duplicate", orderNumber);
             return new BaseResponse(null);
         }
+
+        afterCommit(() -> this.compensationCountState.incrementAndGet());
 
         InventoryReservation reservation = this.reservationRepository.findByIdForUpdate(orderNumber).orElse(null);
         if (reservation != null && (reservation.getStatus() == InventoryReservationStatus.RELEASED

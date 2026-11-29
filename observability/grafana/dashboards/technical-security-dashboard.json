@@ -590,7 +590,7 @@
       "id": 301,
       "type": "bargauge",
       "title": "\ud83d\udee1\ufe0f Idempotency Deduplication & Saga Compensations",
-      "description": "Duplicate orders intercepted by Redis locks vs compensating transactions executed upon failure.",
+      "description": "Duplicate orders intercepted by Redis locks vs durable inventory compensations committed for cancelled orders.",
       "gridPos": {
         "h": 7,
         "w": 12,
@@ -643,8 +643,8 @@
             "uid": "prometheus-ds",
             "type": "prometheus"
           },
-          "expr": "(sum(inventory_compensations_total) or vector(0)) + (sum(ecommerce_saga_compensations_total) or vector(0)) + (sum(ecommerce_compensations_total) or vector(0))",
-          "legendFormat": "Saga Rollbacks & Compensations"
+          "expr": "sum(inventory_compensations) or vector(0)",
+          "legendFormat": "Committed Inventory Compensations"
         }
       ]
     },

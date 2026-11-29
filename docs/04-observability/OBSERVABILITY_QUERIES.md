@@ -283,9 +283,9 @@ sum(ecommerce_idempotency_hits_total) or vector(0)
 ```
 
 #### 🔄 Saga Compensations & Stock Restorations
-Count of distributed transactions rolled back due to downstream inventory/payment failures (including choreographed Kafka compensations in `inventory-service`):
+Count of durable, idempotent inventory compensations committed for cancelled orders:
 ```promql
-(sum(inventory_compensations_total) or vector(0)) + (sum(ecommerce_saga_compensations_total) or vector(0)) + (sum(ecommerce_compensations_total) or vector(0))
+sum(inventory_compensations) or vector(0)
 ```
 
 #### ⚡ Resilience4j Circuit Breaker Health Index
