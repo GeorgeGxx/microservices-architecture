@@ -601,6 +601,12 @@ flowchart TD
   .\platform-minikube.ps1 canary -Action rollout -Namespace dev -StepIntervalSeconds 30
   ```
 
+### Prometheus History & Technical Dashboard Durability
+* **Minikube TSDB storage:** Terraform provisions Prometheus with a `10Gi` persistent volume, `7d` retention, and an `8GB` TSDB cap. The volume preserves scrape history across Prometheus pod restarts and Helm upgrades; it is local to Minikube and is removed when the cluster is destroyed.
+* **Restart-aware panels:** Idempotency and Kafka dead-letter panels use Prometheus `increase()` windows (1h and 24h). Their history survives application pod restarts while the Prometheus TSDB remains available. They are operational time-series, not business-system records.
+* **Live signals:** CPU, memory, current replica health, and active concurrency remain point-in-time signals. They should reflect present state rather than be persisted as historical totals.
+* **Business state:** Active order stages and cart-abandonment eligibility are refreshed from Analytics PostgreSQL, which is their durable source of truth. A stale database refresh is shown as no data instead of a misleading zero.
+
 ### 4. 🚨 Alertmanager Alert Routing (Local Default, Slack & Jira Ready)
 * **Prometheus Rule Discovery:** `deploy/helm/microservices-umbrella/templates/prometheus-rule.yaml` labeled with `release: kube-prometheus`, allowing the Prometheus Operator to automatically discover and monitor alerts (`ServiceDown`, `HighErrorRate`, `HighLatency`, `HighHeapUsage`, `RedisExporterDown`, `AlloyCollectorDown`). The Alloy alert covers both failed scrapes and a missing Alloy target.
 * **AlertmanagerConfig CRD (`monitoring.coreos.com/v1alpha1`):** Deployed directly in the `staging` namespace with label `release: kube-prometheus`.

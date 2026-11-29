@@ -227,10 +227,18 @@ resource "helm_release" "observability" {
       name  = "grafana.env.GF_PLUGINS_PREINSTALL_DISABLED"
       value = "true"
     },
-    # Optimized retention to save Minikube disk and RAM
+    # Persistent Prometheus history for restart-safe technical dashboards.
     {
       name  = "prometheus.prometheusSpec.retention"
-      value = "1d"
+      value = "7d"
+    },
+    {
+      name  = "prometheus.prometheusSpec.retentionSize"
+      value = "8GB"
+    },
+    {
+      name  = "prometheus.prometheusSpec.storageSpec.volumeClaimTemplate.spec.resources.requests.storage"
+      value = "10Gi"
     },
     {
       name  = "prometheus.prometheusSpec.resources.requests.cpu"
