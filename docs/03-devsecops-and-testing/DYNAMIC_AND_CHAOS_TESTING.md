@@ -201,7 +201,7 @@ The funnel telemetry pipeline synchronizes observed event counters across `order
 .\platform-minikube.ps1 funnel-demo -Count 50 -Category Electronics
 ```
 
-The command sends 50 synchronized conversion funnel events across both `orders-service` (`/api/order/funnel`) and `analytics-service` (`/api/v1/analytics/events`), populating observed stages with pacing that respects the Nginx edge rate limiter. These demo events do not enter the business abandonment numerator or denominator.
+The command sends 50 synchronized conversion funnel events across both `orders-service` (`/api/order/funnel`) and `analytics-service` (through the storefront-safe `/api/funnel` route), populating observed stages with pacing that respects the Nginx edge rate limiter. These demo events do not enter the business abandonment numerator or denominator.
 
 #### Method 2: Exercise the observed funnel stages via Shopper Simulator
 

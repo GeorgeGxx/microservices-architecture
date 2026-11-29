@@ -169,7 +169,7 @@ class TrafficSimulator:
                 **({"order_number": order_number} if order_number else {}),
             },
         }).encode("utf-8")
-        destinations = [(f"{self.frontend_url}/api/v1/analytics/events", analytics_payload)]
+        destinations = [(f"{self.frontend_url}/api/funnel", analytics_payload)]
         if event_type != "PURCHASE_COMPLETED":
             destinations.append((f"{self.frontend_url}/api/order/funnel", orders_payload))
         for url, data in destinations:

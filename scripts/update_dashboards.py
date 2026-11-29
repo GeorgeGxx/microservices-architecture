@@ -130,7 +130,7 @@ def emit_funnel_events(frontend_url: str, count: int, category: str, delay_ms: i
         # 1. CART_ADD (100% of shoppers)
         cart_endpoints = [
             (f"{base}/api/order/funnel", json.dumps({"eventType": "CART_ADD", "category": category, "step": "cart"}).encode("utf-8")),
-            (f"{base}/api/v1/analytics/events", json.dumps({"event_type": "cart_add", "category": category, "step": "cart", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
+            (f"{base}/api/funnel", json.dumps({"event_type": "cart_add", "category": category, "step": "cart", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
         ]
         for endpoint, payload in cart_endpoints:
             request = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
@@ -145,7 +145,7 @@ def emit_funnel_events(frontend_url: str, count: int, category: str, delay_ms: i
         if index <= int(count * 0.60):
             start_endpoints = [
                 (f"{base}/api/order/funnel", json.dumps({"eventType": "CHECKOUT_START", "category": category, "step": "checkout"}).encode("utf-8")),
-                (f"{base}/api/v1/analytics/events", json.dumps({"event_type": "checkout_start", "category": category, "step": "checkout", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
+                (f"{base}/api/funnel", json.dumps({"event_type": "checkout_start", "category": category, "step": "checkout", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
             ]
             for endpoint, payload in start_endpoints:
                 request = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
@@ -160,7 +160,7 @@ def emit_funnel_events(frontend_url: str, count: int, category: str, delay_ms: i
         if index <= int(count * 0.45):
             step_endpoints = [
                 (f"{base}/api/order/funnel", json.dumps({"eventType": "CHECKOUT_STEP", "category": category, "step": "PAYMENT"}).encode("utf-8")),
-                (f"{base}/api/v1/analytics/events", json.dumps({"event_type": "checkout_step", "category": category, "step": "PAYMENT", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
+                (f"{base}/api/funnel", json.dumps({"event_type": "checkout_step", "category": category, "step": "PAYMENT", "session_id": session_id, "metadata": {"source": "synthetic_test"}}).encode("utf-8")),
             ]
             for endpoint, payload in step_endpoints:
                 request = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")

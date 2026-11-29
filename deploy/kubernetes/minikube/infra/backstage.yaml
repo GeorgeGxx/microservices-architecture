@@ -410,7 +410,7 @@ data:
           operations: [
             'GET /api/v1/analytics/summary (Aggregated commercial KPIs & revenue)',
             'GET /api/v1/analytics/funnel (Order -> Payment -> Fulfillment conversion funnel)',
-            'POST /api/v1/analytics/events (Ingest commercial telemetry event)',
+            'POST /api/funnel (Ingest storefront funnel telemetry)',
             'GET /docs • GET /openapi.json • GET /health • GET /metrics'
           ]
         },

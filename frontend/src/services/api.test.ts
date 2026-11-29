@@ -224,7 +224,7 @@ describe('Product and Stock API Mutations', () => {
       });
 
       expect(recordedCalls).toHaveLength(2);
-      const analyticsCall = recordedCalls.find((c) => c.url === '/api/v1/analytics/events');
+      const analyticsCall = recordedCalls.find((c) => c.url === '/api/funnel');
       const orderCall = recordedCalls.find((c) => c.url === '/api/order/funnel');
 
       expect(analyticsCall).toBeDefined();

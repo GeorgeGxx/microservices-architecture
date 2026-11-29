@@ -189,7 +189,8 @@ export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload): Pr
     };
 
     const requests: Array<{ endpoint: string; body: Record<string, unknown> }> = [
-      { endpoint: '/api/v1/analytics/events', body: analyticsPayload },
+      // Keep this storefront-facing route free of common ad-blocker analytics patterns.
+      { endpoint: '/api/funnel', body: analyticsPayload },
     ];
     if (payload.eventType !== 'PURCHASE_COMPLETED') {
       requests.push({
