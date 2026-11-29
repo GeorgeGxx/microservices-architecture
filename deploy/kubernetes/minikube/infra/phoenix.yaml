@@ -83,7 +83,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: phoenix
-          image: arizephoenix/phoenix:21.1.0-nonroot
+          image: arizephoenix/phoenix:version-22.1.0-nonroot
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

@@ -61,5 +61,5 @@ This matrix serves as the single source of truth for pinned versions across all 
 | **Prometheus Blackbox Exporter** | `v0.29.0` | Synthetic endpoint probing |
 | **Keycloak IAM** | `26.8.1` | Enterprise OIDC SSO (`microservices-realm`) |
 | **Ollama Local LLM** | `latest` (`llama3.1:8b`) | On-device private LLM inference (`ollama:11434`) |
-| **Arize Phoenix** | `latest` / `v7.0+` | Open-source LLM tracing, spans & automated evals (`phoenix:6006`) |
+| **Arize Phoenix** | `22.1.0` (`version-22.1.0-nonroot` image) | Open-source LLM tracing, spans & automated evals (`phoenix:6006`); Compose and Minikube use the same pinned image |
 | **PostgreSQL / Redis / Kafka** | `18` / `8.8.1` / `Confluent 8.3.2` | Stateful data & messaging layer |

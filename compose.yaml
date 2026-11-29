@@ -1044,7 +1044,7 @@ services:
 
   ### 👁️ LLM Observability & Evals (Arize Phoenix)
   phoenix:
-    image: arizephoenix/phoenix:${PHOENIX_VERSION:-version-8.0.0}
+    image: arizephoenix/phoenix:${PHOENIX_VERSION:-version-22.1.0-nonroot}
     container_name: phoenix
     ports:
       - "127.0.0.1:6006:6006" # Phoenix UI & OTLP HTTP

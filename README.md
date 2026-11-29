@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/FastAPI-0.160.0-009688.svg?style=for-the-badge&logo=fastapi" alt="FastAPI 0.160.0" />
   <img src="https://img.shields.io/badge/LangGraph-0.3-4338ca.svg?style=for-the-badge&logo=chainlink" alt="LangGraph 0.3" />
   <img src="https://img.shields.io/badge/Ollama-Llama_3.1_8B-black.svg?style=for-the-badge&logo=ollama" alt="Ollama Local LLM" />
-  <img src="https://img.shields.io/badge/Arize_Phoenix-7.0-7c3aed.svg?style=for-the-badge" alt="Arize Phoenix Evals" />
+  <img src="https://img.shields.io/badge/Arize_Phoenix-22.1.0-7c3aed.svg?style=for-the-badge" alt="Arize Phoenix 22.1.0" />
   <img src="https://img.shields.io/badge/PostgreSQL-18-336791.svg?style=for-the-badge&logo=postgresql" alt="PostgreSQL 18" />
   <img src="https://img.shields.io/badge/Redis-8.8.1-dc2626.svg?style=for-the-badge&logo=redis" alt="Redis 8.8.1" />
 </p>

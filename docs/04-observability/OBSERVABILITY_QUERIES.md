@@ -160,9 +160,10 @@ Total customer refunds and chargeback disputes partitioned by business reason:
 sum by (reason) (ecommerce_payment_refunds_total) or vector(0)
 ```
 
-#### 📦 Warehouse Dispatch vs Delivery Volume
-Cumulative velocity of warehouse dispatches and completed customer deliveries from fulfillment-service:
+#### 📦 Shipment Lifecycle: Pickup, Dispatch & Delivery
+Current shipment counts from fulfillment-service. A completed purchase creates an `AWAITING_PICKUP` shipment; warehouse dispatch and customer delivery are separate lifecycle actions, so those counts remain at zero until the corresponding action occurs. The business dashboard includes all three stages:
 ```promql
+sum(ecommerce_shipments_total{status="AWAITING_PICKUP"}) or vector(0)
 sum(ecommerce_shipments_dispatched_total) or vector(0)
 sum(ecommerce_shipments_delivered_total) or vector(0)
 ```
