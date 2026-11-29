@@ -73,7 +73,7 @@ Monetary spend per actual net completed order ticket, avoiding artificially defl
 ```
 
 #### 📉 Cart Abandonment Rate (%)
-Share of unique storefront sessions whose latest cart addition is 30 minutes to 24 hours old and has no later correlated purchase. Synthetic test events and uncorrelated sessions are excluded. The session events and aggregate are persisted in Analytics PostgreSQL; Grafana reads the Prometheus gauge:
+Share of unique storefront sessions whose latest cart addition is older than the configured eligibility window (30-minute Helm default; 1 minute in local Compose and Minikube) and within the 24-hour lookback, with no later correlated purchase. Synthetic test events and uncorrelated sessions are excluded. The session events and aggregate are persisted in Analytics PostgreSQL; Grafana reads the Prometheus gauge:
 ```promql
   max(ecommerce_cart_abandonment_rate) and max(ecommerce_cart_sessions_eligible) > 0 and (time() - max(ecommerce_cart_abandonment_last_success_timestamp_seconds) < 60)
 ```
