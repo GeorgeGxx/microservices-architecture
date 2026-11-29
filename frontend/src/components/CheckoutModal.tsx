@@ -126,8 +126,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
     setStepError(null);
     setDeclineDetails(null);
 
-    void recordFunnelTelemetry({ eventType: 'CHECKOUT_START' }, user?.token);
-  }, [fsm, isOpen, user?.token]);
+    void recordFunnelTelemetry({ eventType: 'CHECKOUT_START' });
+  }, [fsm, isOpen]);
 
   if (!isOpen) return null;
 
@@ -138,9 +138,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
       setStepError(null);
       setDeclineDetails(null);
       if (target === 'DELIVERY_TIER') {
-        void recordFunnelTelemetry({ eventType: 'CHECKOUT_STEP', step: 'DELIVERY' }, user?.token);
+        void recordFunnelTelemetry({ eventType: 'CHECKOUT_STEP', step: 'DELIVERY' });
       } else if (target === 'PAYMENT') {
-        void recordFunnelTelemetry({ eventType: 'CHECKOUT_STEP', step: 'PAYMENT' }, user?.token);
+        void recordFunnelTelemetry({ eventType: 'CHECKOUT_STEP', step: 'PAYMENT' });
       }
     } else {
       setStepError(fsm.errorMessage);
@@ -246,7 +246,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
       void recordFunnelTelemetry({
         eventType: 'PURCHASE_COMPLETED',
         orderNumber: newOrder.orderNumber,
-      }, user?.token);
+      });
 
       fsm.transition('CONFIRMED', formData);
 

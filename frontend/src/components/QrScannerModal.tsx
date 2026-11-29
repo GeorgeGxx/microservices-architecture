@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext';
 import {
   fetchInventoryBySku,
   updateStockQuantity,
-  recordFunnelTelemetry,
   InventoryDetailResponse
 } from '../services/api';
 import {
@@ -282,8 +281,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setLiveInventory(null);
 
       showToast('Order Code Verified', `Scanned receipt #${parsedOrderNum}`, 'order');
-      void recordFunnelTelemetry({ eventType: 'QR_ORDER_SCANNED', step: parsedOrderNum }, user?.token);
-
       try {
         const userOrders = await fetchOrders(user?.token);
         const upperOrderCode = parsedOrderNum.toUpperCase();
@@ -322,10 +319,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setIsFetchingInventory(false);
     }
 
-    void recordFunnelTelemetry(
-      { eventType: 'QR_PRODUCT_SCANNED', sku: productResolved.sku, category: productResolved.category },
-      user?.token
-    );
   }, [products, user?.token, showToast]);
 
   // 1. Hardware USB / Bluetooth HID barcode reader listener (<45ms interval)

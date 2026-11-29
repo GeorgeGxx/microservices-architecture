@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 import { CartItem, Product } from '../types';
 import { CartAggregate } from '../domain/aggregates/CartAggregate';
 import { cartStorage } from '../infrastructure/adapters/LocalStorageCartRepository';
-import { useAuth } from './AuthContext';
 import { useNotifications } from './NotificationContext';
 import { recordFunnelTelemetry } from '../services/api';
 
@@ -45,7 +44,6 @@ const CartContext = createContext<CartContextType>({
 });
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
   const { showToast, setIsDrawerOpen } = useNotifications();
   const [aggregate, setAggregate] = useState<CartAggregate>(() => {
     const saved = cartStorage.load();
@@ -71,8 +69,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         eventType: 'CART_ADD',
         sku: product.sku,
         category: product.category || 'General',
-      },
-      user?.token
+      }
     );
   };
 

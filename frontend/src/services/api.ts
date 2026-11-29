@@ -171,9 +171,11 @@ function getOrCreateTelemetrySessionId(): string {
   }
 }
 
-export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload, token?: string): Promise<void> {
+export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload): Promise<void> {
   try {
-    const headers = await createHeaders(token, true);
+    // Analytics events are anonymous; do not let an unrelated Keycloak token
+    // refresh failure prevent a successful add-to-cart action from being recorded.
+    const headers = { 'Content-Type': 'application/json' };
     const analyticsPayload = {
       event_type: payload.eventType,
       category: payload.category || 'General',
@@ -186,28 +188,39 @@ export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload, tok
       },
     };
 
-    const requests = [
-      fetch('/api/v1/analytics/events', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(analyticsPayload),
-      }),
+    const requests: Array<{ endpoint: string; body: Record<string, unknown> }> = [
+      { endpoint: '/api/v1/analytics/events', body: analyticsPayload },
     ];
     if (payload.eventType !== 'PURCHASE_COMPLETED') {
-      requests.push(fetch('/api/order/funnel', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
+      requests.push({
+        endpoint: '/api/order/funnel',
+        body: {
           eventType: payload.eventType,
           sku: payload.sku,
           category: payload.category,
           step: payload.step,
-        }),
-      }));
+        },
+      });
     }
-    await Promise.allSettled(requests);
+
+    const outcomes = await Promise.allSettled(
+      requests.map(async ({ endpoint, body }) => {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      })
+    );
+    outcomes.forEach((outcome, index) => {
+      if (outcome.status === 'rejected') {
+        console.warn(`Funnel telemetry request failed for ${requests[index].endpoint}`, outcome.reason);
+      }
+    });
   } catch {
-    // Non-blocking telemetry
+    // Keep telemetry non-blocking so a reporting failure never interrupts cart or checkout actions.
+    console.warn('Funnel telemetry could not be prepared or sent.');
   }
 }
 
