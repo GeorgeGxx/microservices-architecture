@@ -100,9 +100,11 @@ export class CreateFulfillmentSchema1795900000000 implements MigrationInterface 
     `);
   }
 
-  public async down(): Promise<void> {
-    throw new Error(
-      'This schema migration is intentionally irreversible to protect shipment and outbox data. Restore from a verified backup before any schema rollback.',
+  public down(): Promise<void> {
+    return Promise.reject(
+      new Error(
+        'This schema migration is intentionally irreversible to protect shipment and outbox data. Restore from a verified backup before any schema rollback.',
+      ),
     );
   }
 }
