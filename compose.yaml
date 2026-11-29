@@ -620,7 +620,9 @@ services:
       KAFKA_ORDERS_TOPIC: orders-topic
       KAFKA_PAYMENTS_TOPIC: payments-topic
       KAFKA_FULFILLMENT_TOPIC: fulfillment-topic
-      KAFKA_GROUP_ID: analytics-service-group
+      KAFKA_GROUP_ID: analytics-service-group-v2
+      CART_ABANDONMENT_WINDOW_MINUTES: "30"
+      CART_ABANDONMENT_LOOKBACK_HOURS: "24"
       ENV: production
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     restart: unless-stopped

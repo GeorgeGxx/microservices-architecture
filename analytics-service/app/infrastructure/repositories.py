@@ -1,11 +1,12 @@
 import uuid
 from typing import Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, case, exists
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from datetime import datetime, timezone
 from app.domain.models import FunnelEvent, CustomerCohortSummary
 from app.domain.repositories import FunnelRepository, AnalyticsStateRepository
-from app.infrastructure.orm_models import FunnelEventOrm, OrderSaleOrm, SkuSaleOrm
+from app.infrastructure.orm_models import FunnelEventOrm, OrderPipelineStateOrm, OrderSaleOrm, SkuSaleOrm
 
 class SqlAlchemyFunnelRepository(FunnelRepository):
     def __init__(self, session: AsyncSession):
@@ -30,9 +31,93 @@ class SqlAlchemyFunnelRepository(FunnelRepository):
         result = await self.session.execute(stmt)
         return {row[0]: row[1] for row in result.all()}
 
+    async def count_eligible_cart_sessions(self, eligible_since: datetime, cutoff: datetime) -> tuple[int, int]:
+        source_is_storefront = FunnelEventOrm.event_metadata["source"].as_string() == "storefront"
+        recent_carts = (
+            select(
+                FunnelEventOrm.session_id.label("session_id"),
+                FunnelEventOrm.created_at.label("cart_at"),
+            )
+            .where(
+                FunnelEventOrm.event_type == "CART_ADD",
+                FunnelEventOrm.session_id.is_not(None),
+                FunnelEventOrm.created_at.between(eligible_since, cutoff),
+                source_is_storefront,
+            )
+            .subquery()
+        )
+        eligible_carts = (
+            select(
+                recent_carts.c.session_id,
+                func.max(recent_carts.c.cart_at).label("last_cart_at"),
+            )
+            .group_by(recent_carts.c.session_id)
+            .subquery()
+        )
+        newer_cart_exists = exists(
+            select(FunnelEventOrm.id).where(
+                FunnelEventOrm.event_type == "CART_ADD",
+                FunnelEventOrm.session_id == eligible_carts.c.session_id,
+                FunnelEventOrm.created_at > eligible_carts.c.last_cart_at,
+                source_is_storefront,
+            )
+        )
+        purchase_exists = exists(
+            select(FunnelEventOrm.id).where(
+                FunnelEventOrm.event_type == "PURCHASE_COMPLETED",
+                FunnelEventOrm.session_id == eligible_carts.c.session_id,
+                FunnelEventOrm.created_at >= eligible_carts.c.last_cart_at,
+                source_is_storefront,
+            )
+        )
+        stmt = select(
+            func.count(eligible_carts.c.session_id),
+            func.coalesce(func.sum(case((~purchase_exists, 1), else_=0)), 0),
+        ).select_from(eligible_carts).where(~newer_cart_exists)
+        result = await self.session.execute(stmt)
+        eligible_count, abandoned_count = result.one()
+        return int(eligible_count or 0), int(abandoned_count or 0)
+
 class SqlAlchemyAnalyticsStateRepository(AnalyticsStateRepository):
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def record_pipeline_status(self, order_number: str, status: str) -> None:
+        if not order_number or status not in {"PLACED", "SHIPPED", "DELIVERED", "CANCELLED"}:
+            return
+
+        current_rank = case(
+            (OrderPipelineStateOrm.status == "CANCELLED", 4),
+            (OrderPipelineStateOrm.status == "DELIVERED", 3),
+            (OrderPipelineStateOrm.status == "SHIPPED", 2),
+            (OrderPipelineStateOrm.status == "PLACED", 1),
+            else_=0,
+        )
+        incoming_rank = {"PLACED": 1, "SHIPPED": 2, "DELIVERED": 3, "CANCELLED": 4}[status]
+        stmt = pg_insert(OrderPipelineStateOrm).values(
+            order_number=order_number,
+            status=status,
+            updated_at=datetime.now(timezone.utc),
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[OrderPipelineStateOrm.order_number],
+            set_={
+                "status": case(
+                    (current_rank < incoming_rank, status),
+                    else_=OrderPipelineStateOrm.status,
+                ),
+                "updated_at": datetime.now(timezone.utc),
+            },
+        )
+        await self.session.execute(stmt)
+        await self.session.commit()
+
+    async def get_pipeline_status_counts(self) -> Dict[str, int]:
+        stmt = select(OrderPipelineStateOrm.status, func.count(OrderPipelineStateOrm.order_number)).group_by(
+            OrderPipelineStateOrm.status
+        )
+        result = await self.session.execute(stmt)
+        return {status: int(count) for status, count in result.all()}
 
     async def record_completed_order(self, order_number: str, amount: float, user_id: str, items_count: int) -> None:
         # Check if already recorded (idempotent)

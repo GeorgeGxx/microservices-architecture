@@ -51,6 +51,7 @@ async def test_record_funnel_event_endpoint(override_db, monkeypatch):
         def __init__(self, session): pass
         async def save_event(self, event): return event
         async def count_events_by_type(self): return {"CART_ADD": 1}
+        async def count_eligible_cart_sessions(self, eligible_since, cutoff): return (0, 0)
 
     class MockStateRepo:
         def __init__(self, session): pass
@@ -81,6 +82,7 @@ async def test_get_funnel_and_cohorts_endpoints(override_db, monkeypatch):
     class MockFunnelRepo:
         def __init__(self, session): pass
         async def count_events_by_type(self): return {"CART_ADD": 10, "CHECKOUT_START": 5}
+        async def count_eligible_cart_sessions(self, eligible_since, cutoff): return (10, 8)
 
     class MockStateRepo:
         def __init__(self, session): pass
@@ -110,6 +112,8 @@ async def test_get_funnel_and_cohorts_endpoints(override_db, monkeypatch):
         funnel_data = funnel_resp.json()
         assert funnel_data["cart_add_count"] == 10
         assert funnel_data["completed_purchases"] == 2
+        assert funnel_data["eligible_cart_sessions"] == 10
+        assert funnel_data["abandoned_cart_sessions"] == 8
         assert funnel_data["cart_abandonment_rate_pct"] == 80.0
 
         # Cohorts

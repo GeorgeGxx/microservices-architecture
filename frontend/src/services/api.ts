@@ -151,7 +151,10 @@ export interface FunnelTelemetryPayload {
   sku?: string;
   category?: string;
   step?: string;
+  orderNumber?: string;
 }
+
+let fallbackTelemetrySessionId: string | undefined;
 
 function getOrCreateTelemetrySessionId(): string {
   try {
@@ -163,7 +166,8 @@ function getOrCreateTelemetrySessionId(): string {
     }
     return sessionId;
   } catch {
-    return `sess-fallback-${Date.now().toString(36)}`;
+    fallbackTelemetrySessionId ??= `sess-fallback-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`;
+    return fallbackTelemetrySessionId;
   }
 }
 
@@ -175,21 +179,33 @@ export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload, tok
       category: payload.category || 'General',
       step: payload.step,
       session_id: getOrCreateTelemetrySessionId(),
-      metadata: payload.sku ? { sku: payload.sku } : {},
+      metadata: {
+        source: 'storefront',
+        ...(payload.sku ? { sku: payload.sku } : {}),
+        ...(payload.orderNumber ? { order_number: payload.orderNumber } : {}),
+      },
     };
 
-    await Promise.allSettled([
+    const requests = [
       fetch('/api/v1/analytics/events', {
         method: 'POST',
         headers,
         body: JSON.stringify(analyticsPayload),
       }),
-      fetch('/api/order/funnel', {
+    ];
+    if (payload.eventType !== 'PURCHASE_COMPLETED') {
+      requests.push(fetch('/api/order/funnel', {
         method: 'POST',
         headers,
-        body: JSON.stringify(payload),
-      }),
-    ]);
+        body: JSON.stringify({
+          eventType: payload.eventType,
+          sku: payload.sku,
+          category: payload.category,
+          step: payload.step,
+        }),
+      }));
+    }
+    await Promise.allSettled(requests);
   } catch {
     // Non-blocking telemetry
   }

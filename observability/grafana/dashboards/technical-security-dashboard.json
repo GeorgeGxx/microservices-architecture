@@ -589,7 +589,7 @@
     {
       "id": 301,
       "type": "bargauge",
-      "title": "\ud83d\udee1\ufe0f Idempotency Deduplication & Saga Compensations",
+      "title": "\ud83d\udee1\ufe0f Idempotency Hits (1h) & Saga Compensations",
       "description": "Duplicate orders intercepted by Redis locks vs durable inventory compensations committed for cancelled orders.",
       "gridPos": {
         "h": 7,
@@ -635,7 +635,7 @@
             "uid": "prometheus-ds",
             "type": "prometheus"
           },
-          "expr": "sum(ecommerce_idempotency_hits_total) or vector(0)",
+          "expr": "sum(increase(ecommerce_idempotency_hits_total[1h])) or vector(0)",
           "legendFormat": "Prevented Duplicates (Idempotency)"
         },
         {
@@ -803,7 +803,7 @@
     {
       "id": 352,
       "type": "timeseries",
-      "title": "\u2620\ufe0f Kafka DLQ Quarantined & Traffic Shedding",
+      "title": "\u2620\ufe0f Kafka DLQ Quarantined (24h) & Traffic Shedding",
       "description": "Rate of poison pill messages diverted to Dead Letter Queues (DLQ) and requests actively rejected by traffic shedding to maintain system survival.",
       "gridPos": {
         "h": 7,
@@ -853,7 +853,7 @@
             "uid": "prometheus-ds",
             "type": "prometheus"
           },
-          "expr": "sum by (topic) (ecommerce_kafka_dlq_total) or vector(0)",
+          "expr": "sum by (topic) (increase(ecommerce_kafka_dlq_total[24h])) or vector(0)",
           "legendFormat": "DLQ Quarantined: {{topic}}"
         },
         {

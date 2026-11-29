@@ -243,6 +243,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ isOpen, onClose, o
         orderAttemptRef.current.key
       );
 
+      void recordFunnelTelemetry({
+        eventType: 'PURCHASE_COMPLETED',
+        orderNumber: newOrder.orderNumber,
+      }, user?.token);
+
       fsm.transition('CONFIRMED', formData);
 
       // Trigger Celebration Confetti

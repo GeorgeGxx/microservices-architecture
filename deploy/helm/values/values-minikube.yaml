@@ -186,7 +186,7 @@ analytics-service:
     kafka:
       enabled: true
       bootstrapServers: kafka.data.svc.cluster.local:9092
-      consumerGroup: analytics-service-group
+      consumerGroup: analytics-service-group-v2
       topic: orders-topic
       lagThreshold: "10"
     cpu: { enabled: true, targetUtilizationPercentage: 70 }

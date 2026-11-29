@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
-from typing import Dict, Any
+from typing import Dict, Any, Tuple
+from datetime import datetime
 from app.domain.models import FunnelEvent, CustomerCohortSummary
 
 class FunnelRepository(ABC):
@@ -11,7 +12,22 @@ class FunnelRepository(ABC):
     async def count_events_by_type(self) -> Dict[str, int]:
         pass
 
+    @abstractmethod
+    async def count_eligible_cart_sessions(self, eligible_since: datetime, cutoff: datetime) -> Tuple[int, int]:
+        """Return eligible and abandoned storefront cart-session counts."""
+        pass
+
 class AnalyticsStateRepository(ABC):
+    @abstractmethod
+    async def record_pipeline_status(self, order_number: str, status: str) -> None:
+        """Persist an order stage transition without changing its forward progress."""
+        pass
+
+    @abstractmethod
+    async def get_pipeline_status_counts(self) -> Dict[str, int]:
+        """Return persisted counts for the logistics pipeline stages."""
+        pass
+
     @abstractmethod
     async def record_completed_order(self, order_number: str, amount: float, user_id: str, items_count: int) -> None:
         pass

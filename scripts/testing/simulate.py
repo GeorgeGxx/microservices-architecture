@@ -149,14 +149,30 @@ class TrafficSimulator:
                 break
             time.sleep(2)
 
-    def _record_funnel_event(self, event_type: str, category: str = "General", step: str = ""):
+    def _record_funnel_event(
+        self,
+        event_type: str,
+        session_id: str,
+        category: str = "General",
+        step: str = "",
+        order_number: str | None = None,
+    ):
         headers = {"Content-Type": "application/json"}
         orders_payload = json.dumps({"eventType": event_type, "category": category, "step": step}).encode("utf-8")
-        analytics_payload = json.dumps({"event_type": event_type.lower(), "category": category, "step": step or "cart"}).encode("utf-8")
-        for url, data in [
-            (f"{self.frontend_url}/api/order/funnel", orders_payload),
-            (f"{self.frontend_url}/api/v1/analytics/events", analytics_payload),
-        ]:
+        analytics_payload = json.dumps({
+            "event_type": event_type,
+            "category": category,
+            "step": step or None,
+            "session_id": session_id,
+            "metadata": {
+                "source": "synthetic_test",
+                **({"order_number": order_number} if order_number else {}),
+            },
+        }).encode("utf-8")
+        destinations = [(f"{self.frontend_url}/api/v1/analytics/events", analytics_payload)]
+        if event_type != "PURCHASE_COMPLETED":
+            destinations.append((f"{self.frontend_url}/api/order/funnel", orders_payload))
+        for url, data in destinations:
             try:
                 req = urllib.request.Request(url, data=data, headers=headers, method="POST")
                 # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
@@ -186,21 +202,21 @@ class TrafficSimulator:
         item = random.choice(CATALOG_ITEMS)
         qty = random.randint(1, 3)
         category = "Electronics" if "00000" in item["sku"] else "Computers"
-        self._record_funnel_event("CART_ADD", category, "cart")
+        self._record_funnel_event("CART_ADD", session_id, category, "cart")
 
         # Realistic Shopper Journey: ~65% abandon cart before starting checkout (industry standard ~70%)
         if random.random() < 0.65:
             return
 
         # 3. Start Checkout (Conversion Funnel Step 2: CHECKOUT_START)
-        self._record_funnel_event("CHECKOUT_START", category, "checkout")
+        self._record_funnel_event("CHECKOUT_START", session_id, category, "checkout")
 
         # ~15% drop-off during checkout address/shipping selection
         if random.random() < 0.15:
             return
 
         # 4. Reach Payment Step (Conversion Funnel Step 3: CHECKOUT_STEP)
-        self._record_funnel_event("CHECKOUT_STEP", category, "PAYMENT")
+        self._record_funnel_event("CHECKOUT_STEP", session_id, category, "PAYMENT")
 
         # ~10% drop-off at final payment authorization
         if random.random() < 0.10:
@@ -252,6 +268,8 @@ class TrafficSimulator:
             order_headers["Authorization"] = f"Bearer {self.token}"
 
         t1 = time.time()
+        order_created = False
+        order_number = None
         try:
             req = urllib.request.Request(f"{self.router_url.rstrip('/')}/graphql", data=order_payload, headers=order_headers, method="POST")
             # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
@@ -259,6 +277,8 @@ class TrafficSimulator:
                 if resp.status in (200, 201):
                     res_json = json.loads(resp.read().decode("utf-8"))
                     if res_json.get("data") and res_json["data"].get("placeOrder"):
+                        order_created = True
+                        order_number = res_json["data"]["placeOrder"].get("orderNumber")
                         with self.lock:
                             self.orders_placed += 1
                             self.units_sold += qty
@@ -266,6 +286,8 @@ class TrafficSimulator:
         except Exception:
             pass
         self.latencies.append(time.time() - t1)
+        if order_created:
+            self._record_funnel_event("PURCHASE_COMPLETED", session_id, category, order_number=order_number)
 
     def _print_stats(self, elapsed, run_num):
         avg_lat = (statistics.mean(self.latencies) * 1000) if self.latencies else 0

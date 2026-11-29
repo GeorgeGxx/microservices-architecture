@@ -16,6 +16,8 @@ class Settings(BaseModel):
     kafka_group_id: str = os.getenv("KAFKA_GROUP_ID", "analytics-service-group")
     kafka_auto_offset_reset: str = os.getenv("KAFKA_AUTO_OFFSET_RESET", "earliest")
     environment: str = os.getenv("ENV", "development")
+    cart_abandonment_window_minutes: int = max(1, int(os.getenv("CART_ABANDONMENT_WINDOW_MINUTES", "30")))
+    cart_abandonment_lookback_hours: int = max(1, int(os.getenv("CART_ABANDONMENT_LOOKBACK_HOURS", "24")))
 
     @property
     def database_url(self) -> str:

@@ -7,6 +7,8 @@ from app.application.dtos import (
     CustomerCohortResponseDto,
     SalesOverviewResponseDto,
 )
+from app.config import settings
+from datetime import datetime, timedelta, timezone
 
 class RecordFunnelEventUseCase:
     def __init__(self, repository: FunnelRepository):
@@ -45,12 +47,23 @@ class GetFunnelAnalysisUseCase:
         completed = sales.get("completed_orders", 0)
 
         metrics = FunnelMetrics.calculate(cart_adds, checkout_starts, checkout_steps, completed)
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(minutes=settings.cart_abandonment_window_minutes)
+        eligible_since = now - timedelta(hours=settings.cart_abandonment_lookback_hours)
+        eligible_sessions, abandoned_sessions = await self.funnel_repo.count_eligible_cart_sessions(eligible_since, cutoff)
+        metrics.cart_abandonment_rate_pct = (
+            round((abandoned_sessions / eligible_sessions) * 100.0, 2)
+            if eligible_sessions
+            else 0.0
+        )
 
         return FunnelAnalysisResponseDto(
             cart_add_count=metrics.cart_add_count,
             checkout_start_count=metrics.checkout_start_count,
             checkout_step_count=metrics.checkout_step_count,
             completed_purchases=metrics.completed_purchases,
+            eligible_cart_sessions=eligible_sessions,
+            abandoned_cart_sessions=abandoned_sessions,
             cart_abandonment_rate_pct=metrics.cart_abandonment_rate_pct,
             checkout_completion_rate_pct=metrics.checkout_completion_rate_pct,
         )

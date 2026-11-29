@@ -1,5 +1,8 @@
+import logging
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.config import settings
 from app.infrastructure.database import get_db_session
 from app.infrastructure.repositories import SqlAlchemyFunnelRepository, SqlAlchemyAnalyticsStateRepository
 from app.application.dtos import (
@@ -18,12 +21,14 @@ from app.application.use_cases import (
 from app.infrastructure.metrics import (
     get_prometheus_metrics,
     funnel_events_counter,
-    cart_abandonment_gauge,
+    set_cart_abandonment_metrics,
+    set_order_pipeline_metrics,
     cohort_orders_gauge,
     cohort_revenue_gauge,
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 @router.post(
     "/api/v1/analytics/events",
@@ -49,10 +54,10 @@ async def record_funnel_event(
         step=result.step or "",
     ).inc()
 
-    # Recalculate Abandonment Rate gauge
+    # Recalculate the session-correlated abandonment gauges from PostgreSQL.
     analysis_use_case = GetFunnelAnalysisUseCase(repo, state_repo)
     analysis = await analysis_use_case.execute()
-    cart_abandonment_gauge.set(analysis.cart_abandonment_rate_pct)
+    set_cart_abandonment_metrics(analysis.eligible_cart_sessions, analysis.abandoned_cart_sessions)
 
     return result
 
@@ -67,7 +72,7 @@ async def get_funnel_analysis(session: AsyncSession = Depends(get_db_session)):
     state_repo = SqlAlchemyAnalyticsStateRepository(session)
     use_case = GetFunnelAnalysisUseCase(funnel_repo, state_repo)
     analysis = await use_case.execute()
-    cart_abandonment_gauge.set(analysis.cart_abandonment_rate_pct)
+    set_cart_abandonment_metrics(analysis.eligible_cart_sessions, analysis.abandoned_cart_sessions)
     return analysis
 
 @router.get(
@@ -124,5 +129,19 @@ async def actuator_health():
     return await health_check()
 
 @router.get("/metrics", tags=["system"], summary="Prometheus telemetry scrape endpoint")
-async def metrics_endpoint():
+async def metrics_endpoint(session: AsyncSession = Depends(get_db_session)):
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(minutes=settings.cart_abandonment_window_minutes)
+    eligible_since = now - timedelta(hours=settings.cart_abandonment_lookback_hours)
+    try:
+        funnel_repo = SqlAlchemyFunnelRepository(session)
+        eligible, abandoned = await funnel_repo.count_eligible_cart_sessions(eligible_since, cutoff)
+        set_cart_abandonment_metrics(eligible, abandoned)
+    except Exception as exc:
+        logger.warning("Could not refresh cart abandonment metrics from PostgreSQL: %s", exc)
+    try:
+        state_repo = SqlAlchemyAnalyticsStateRepository(session)
+        set_order_pipeline_metrics(await state_repo.get_pipeline_status_counts())
+    except Exception as exc:
+        logger.warning("Could not refresh order-pipeline metrics from PostgreSQL: %s", exc)
     return Response(content=get_prometheus_metrics(), media_type="text/plain; version=0.0.4")

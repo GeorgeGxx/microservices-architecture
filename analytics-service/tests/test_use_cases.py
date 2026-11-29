@@ -1,6 +1,7 @@
 import pytest
 from typing import Dict, Any
-from app.domain.models import FunnelEvent, CustomerCohortSummary
+from datetime import datetime, timedelta, timezone
+from app.domain.models import EventType, FunnelEvent, CustomerCohortSummary
 from app.domain.repositories import FunnelRepository, AnalyticsStateRepository
 from app.application.dtos import RecordFunnelEventDto
 from app.application.use_cases import (
@@ -25,9 +26,51 @@ class InMemoryFunnelRepository(FunnelRepository):
             counts[val] = counts.get(val, 0) + 1
         return counts
 
+    async def count_eligible_cart_sessions(self, eligible_since: datetime, cutoff: datetime) -> tuple[int, int]:
+        latest_cart_by_session = {}
+        for event in self.events:
+            if (
+                event.event_type == EventType.CART_ADD
+                and event.session_id
+                and event.metadata.get("source") == "storefront"
+            ):
+                latest_cart_by_session[event.session_id] = max(
+                    latest_cart_by_session.get(event.session_id, event.created_at),
+                    event.created_at,
+                )
+        eligible = {
+            session_id: created_at
+            for session_id, created_at in latest_cart_by_session.items()
+            if eligible_since <= created_at <= cutoff
+        }
+        purchased_sessions = {
+            event.session_id
+            for event in self.events
+            if (
+                event.event_type == EventType.PURCHASE_COMPLETED
+                and event.session_id
+                and event.metadata.get("source") == "storefront"
+            )
+        }
+        abandoned = sum(session_id not in purchased_sessions for session_id in eligible)
+        return len(eligible), abandoned
+
 class InMemoryAnalyticsStateRepository(AnalyticsStateRepository):
     def __init__(self):
         self.sales = []
+        self.pipeline_statuses = {}
+
+    async def record_pipeline_status(self, order_number: str, status: str) -> None:
+        current_status = self.pipeline_statuses.get(order_number)
+        rank = {"PLACED": 1, "SHIPPED": 2, "DELIVERED": 3, "CANCELLED": 4}
+        if current_status is None or rank.get(status, 0) > rank.get(current_status, 0):
+            self.pipeline_statuses[order_number] = status
+
+    async def get_pipeline_status_counts(self) -> Dict[str, int]:
+        counts = {}
+        for status in self.pipeline_statuses.values():
+            counts[status] = counts.get(status, 0) + 1
+        return counts
 
     async def record_completed_order(self, order_number: str, amount: float, user_id: str, items_count: int) -> None:
         self.sales.append({
@@ -83,15 +126,26 @@ async def test_get_funnel_analysis_use_case():
     funnel_repo = InMemoryFunnelRepository()
     state_repo = InMemoryAnalyticsStateRepository()
 
-    # Ingest 50 cart adds, 20 checkout starts
-    for _ in range(50):
-        await funnel_repo.save_event(FunnelEvent(event_type="CART_ADD"))
+    # Ingest 50 session-correlated carts older than the 30-minute eligibility window.
+    cart_created_at = datetime.now(timezone.utc) - timedelta(minutes=31)
+    for index in range(50):
+        await funnel_repo.save_event(FunnelEvent(
+            event_type="CART_ADD",
+            session_id=f"session-{index}",
+            metadata={"source": "storefront"},
+            created_at=cart_created_at,
+        ))
     for _ in range(20):
         await funnel_repo.save_event(FunnelEvent(event_type="CHECKOUT_START"))
 
     # Ingest 10 completed orders
     for i in range(10):
         await state_repo.record_completed_order(f"ORD-{i}", 100.0, f"user-{i}", 2)
+        await funnel_repo.save_event(FunnelEvent(
+            event_type="PURCHASE_COMPLETED",
+            session_id=f"session-{i}",
+            metadata={"source": "storefront"},
+        ))
 
     use_case = GetFunnelAnalysisUseCase(funnel_repo, state_repo)
     analysis = await use_case.execute()
@@ -99,7 +153,8 @@ async def test_get_funnel_analysis_use_case():
     assert analysis.cart_add_count == 50
     assert analysis.checkout_start_count == 20
     assert analysis.completed_purchases == 10
-    # (50 - 10) / 50 = 80.0%
+    assert analysis.eligible_cart_sessions == 50
+    assert analysis.abandoned_cart_sessions == 40
     assert analysis.cart_abandonment_rate_pct == 80.0
 
 @pytest.mark.asyncio

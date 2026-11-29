@@ -233,7 +233,7 @@ describe('Product and Stock API Mutations', () => {
         event_type: 'CART_ADD',
         category: 'Electronics',
         session_id: expect.any(String),
-        metadata: { sku: 'TEST-SKU' },
+        metadata: { source: 'storefront', sku: 'TEST-SKU' },
       });
 
       expect(orderCall).toBeDefined();

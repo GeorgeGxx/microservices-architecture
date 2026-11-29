@@ -3,7 +3,7 @@ from typing import Optional, Dict, Any
 from datetime import datetime
 
 class RecordFunnelEventDto(BaseModel):
-    event_type: str = Field(..., json_schema_extra={"example": "CART_ADD"}, description="Type of funnel event: CART_ADD, CHECKOUT_START, CHECKOUT_STEP")
+    event_type: str = Field(..., json_schema_extra={"example": "CART_ADD"}, description="Type of funnel event: CART_ADD, CHECKOUT_START, CHECKOUT_STEP, PURCHASE_COMPLETED")
     category: Optional[str] = Field("General", json_schema_extra={"example": "Electronics"})
     step: Optional[str] = Field(None, json_schema_extra={"example": "PAYMENT"})
     session_id: Optional[str] = Field(None, json_schema_extra={"example": "sess-999"})
@@ -22,6 +22,8 @@ class FunnelAnalysisResponseDto(BaseModel):
     checkout_start_count: int
     checkout_step_count: int
     completed_purchases: int
+    eligible_cart_sessions: int = 0
+    abandoned_cart_sessions: int = 0
     cart_abandonment_rate_pct: float
     checkout_completion_rate_pct: float
 

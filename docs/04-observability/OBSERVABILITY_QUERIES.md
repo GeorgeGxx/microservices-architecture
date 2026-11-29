@@ -72,11 +72,17 @@ Monetary spend per actual net completed order ticket, avoiding artificially defl
 (sum(ecommerce_revenue_usd) or sum(ecommerce_revenue_usd_total)) / clamp_min(clamp_min((sum(ecommerce_orders{status="COMPLETED"}) or sum(ecommerce_orders_total{status="COMPLETED"}) or vector(0)) - (sum(ecommerce_orders{status="CANCELLED"}) or sum(ecommerce_orders_total{status="CANCELLED"}) or vector(0)), 0), 1) or vector(0)
 ```
 
-#### 📉 Live Cart Abandonment Rate (%)
-Dynamic shopping cart abandonment rate with zero-value gauge protection and fallback to real-time funnel calculations:
+#### 📉 Cart Abandonment Rate (%)
+Share of unique storefront sessions whose latest cart addition is 30 minutes to 24 hours old and has no later correlated purchase. Synthetic test events and uncorrelated sessions are excluded. The session events and aggregate are persisted in Analytics PostgreSQL; Grafana reads the Prometheus gauge:
 ```promql
-max(ecommerce_cart_abandonment_rate) or clamp_max(clamp_min((1 - (clamp_max(sum(ecommerce_orders{status="COMPLETED"}) or sum(ecommerce_orders_total{status="COMPLETED"}) or vector(0), scalar(sum(ecommerce_funnel_events_total{event_type=~"(?i)cart_add.*"}) or sum(ecommerce_cart_additions) or sum(ecommerce_cart_additions_total) or vector(0))) / clamp_min(sum(ecommerce_funnel_events_total{event_type=~"(?i)cart_add.*"}) or sum(ecommerce_cart_additions) or sum(ecommerce_cart_additions_total), 1))) * 100, 0), 100) or vector(0)
+  max(ecommerce_cart_abandonment_rate) and max(ecommerce_cart_sessions_eligible) > 0 and (time() - max(ecommerce_cart_abandonment_last_success_timestamp_seconds) < 60)
 ```
+
+#### 🚚 Active Orders Across Logistics Pipeline
+Current order stages are persisted per order in Analytics PostgreSQL and re-aggregated on each metrics scrape. A refresh older than one minute is treated as unavailable:
+  ```promql
+  max by (status) (ecommerce_orders_active_in_pipeline{status=~"PLACED|SHIPPED|DELIVERED"}) and on() (time() - max(ecommerce_orders_pipeline_last_success_timestamp_seconds) < 60)
+  ```
 
 ### 🛡️ Level 5 Hyper-Scale Resilience & Concurrency Metrics
 
@@ -91,10 +97,10 @@ max(ecommerce_adaptive_inflight_requests) or vector(0)
 ```
 
 #### ☠️ Kafka Dead Letter Queue (DLQ) & Traffic Shedding
-Quarantine rate of poison pill messages diverted to Dead Letter Queues (`orders.DLT`) and rate of requests rejected by traffic shedding:
+24-hour rolling count of poison pill messages diverted to Dead Letter Queues (`orders.DLT`) and rate of requests rejected by traffic shedding. The counter increase is calculated from Prometheus history so process restarts do not reset the window:
 ```promql
 # Poison pills quarantined per DLT topic
-sum by (topic) (ecommerce_kafka_dlq_total) or vector(0)
+sum by (topic) (increase(ecommerce_kafka_dlq_total[24h])) or vector(0)
 
 # Shed request rate (HTTP 429 / 503)
 sum(rate(ecommerce_traffic_shed_total[1m])) or vector(0)
@@ -114,22 +120,22 @@ sum(rate(ecommerce_outbox_events_failed_total[1m])) or vector(0)
 ```
 
 #### 🛡️ Distributed Idempotency Deduplication
-Rate of duplicate order requests intercepted and prevented by Redis 8 distributed locks:
+Duplicate order requests intercepted and prevented by Redis 8 distributed locks during the last hour. This operational window comes from Prometheus time-series history rather than a lifetime in-memory counter:
 ```promql
-sum(ecommerce_idempotency_hits_total) or vector(0)
+sum(increase(ecommerce_idempotency_hits_total[1h])) or vector(0)
 ```
 
 #### 🛒 Observed Funnel Event Counts
-Counts actual event increments over the selected time range. Since events do not carry a shared session identifier, these metrics cannot establish user progression or abandonment:
+Counts actual event increments over the selected time range. For session-correlated abandonment, use the durable Analytics PostgreSQL projection described above:
 ```promql
 sum(increase(ecommerce_funnel_events_total{event_type="cart_add"}[$__range])) or vector(0)
 sum(increase(ecommerce_funnel_events_total{event_type="checkout_start"}[$__range])) or vector(0)
 sum(increase(ecommerce_funnel_events_total{event_type="checkout_step",step="PAYMENT"}[$__range])) or vector(0)
 ```
 #### 🚚 Current Orders by Fulfillment Status
-Current active order counts across the 3 frontend tracking stages (`PLACED`, `SHIPPED`, `DELIVERED`). `DELIVERED` is a terminal state and is shown for reporting.
+Current order counts across the three frontend tracking stages (`PLACED`, `SHIPPED`, `DELIVERED`). `DELIVERED` is a terminal state and is shown for reporting. Counts are materialized per order in Analytics PostgreSQL, replayed from retained Kafka history on the new projection group, and refreshed on each metrics scrape. Missing/stale database refreshes are reported as no data.
 ```promql
-sum by (status) (ecommerce_orders_active_in_pipeline{status=~"PLACED|SHIPPED|DELIVERED"}) or vector(0)
+max by (status) (ecommerce_orders_active_in_pipeline{status=~"PLACED|SHIPPED|DELIVERED"}) and on() (time() - max(ecommerce_orders_pipeline_last_success_timestamp_seconds) < 60)
 ```
 
 #### 🚚 Shipments by Carrier
@@ -279,7 +285,7 @@ router_http_client_connection_active
 #### 🛡️ Idempotency Deduplication Hits
 Number of duplicate requests intercepted via `X-Idempotency-Key`:
 ```promql
-sum(ecommerce_idempotency_hits_total) or vector(0)
+sum(increase(ecommerce_idempotency_hits_total[1h])) or vector(0)
 ```
 
 #### 🔄 Saga Compensations & Stock Restorations

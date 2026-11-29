@@ -2193,8 +2193,11 @@ if ($Command -eq "set-tag") {
         throw "Specify the target image tag using -ImageTag <version> (e.g. .\platform-minikube.ps1 set-tag -ImageTag 1.2.0)."
     }
 }
-if (($Push -or $PushOnly) -and ($Command -ne "build" -and -not $Build)) {
-    throw "-Push and -PushOnly are valid only with 'build' or when specifying '-Build'."
+if ($Push -and ($Command -notin @("build", "dashboards") -and -not $Build)) {
+    throw "-Push is valid only with 'build', 'dashboards', or when specifying '-Build'."
+}
+if ($PushOnly -and $Command -ne "build" -and -not $Build) {
+    throw "-PushOnly is valid only with 'build' or when specifying '-Build'."
 }
 if ($IncludeMlops -and ($Command -notin @("up", "bootstrap", "start", "resume", "build"))) {
     throw "-IncludeMlops is valid only with 'up', 'bootstrap', 'start', 'resume', or 'build'."
@@ -2483,9 +2486,26 @@ switch ($Command) {
         $dashScript = Join-Path $scriptsDir "update_dashboards.py"
         if (-not (Test-Path -LiteralPath $dashScript)) { throw "Dashboard script is missing: $dashScript" }
         if ($Push) {
-            $env:GRAFANA_USERNAME = if ($env:GRAFANA_USERNAME) { $env:GRAFANA_USERNAME } else { "admin" }
-            $env:GRAFANA_PASSWORD = if ($env:GRAFANA_PASSWORD) { $env:GRAFANA_PASSWORD } else { "admin" }
-            python $dashScript --push
+            $activeMinikube = (Get-Command minikube -ErrorAction SilentlyContinue) -and ((minikube status --format='{{.Host}}' 2>$null) -eq 'Running')
+            if ($activeMinikube) {
+                python $dashScript
+                if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                $dashboardDir = Join-Path $root "observability\grafana\dashboards"
+                foreach ($dashboard in @(
+                    @{ Name = "grafana-dashboard-business"; File = "business-operations-dashboard.json" },
+                    @{ Name = "grafana-dashboard-technical"; File = "technical-security-dashboard.json" }
+                )) {
+                    kubectl create configmap $dashboard.Name --from-file="$($dashboard.File)=$(Join-Path $dashboardDir $dashboard.File)" -n observability --dry-run=client -o yaml | kubectl apply -f -
+                    if ($LASTEXITCODE -ne 0) { throw "Could not publish '$($dashboard.File)' to the Minikube Grafana ConfigMap." }
+                    kubectl label configmap $dashboard.Name grafana_dashboard=1 -n observability --overwrite | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "Could not label Grafana dashboard ConfigMap '$($dashboard.Name)'." }
+                }
+                Write-Host "  [OK] Checked-in dashboards published through the Grafana sidecar ConfigMaps." -ForegroundColor Green
+            } else {
+                $env:GRAFANA_USERNAME = if ($env:GRAFANA_USERNAME) { $env:GRAFANA_USERNAME } else { "admin" }
+                $env:GRAFANA_PASSWORD = if ($env:GRAFANA_PASSWORD) { $env:GRAFANA_PASSWORD } else { "admin" }
+                python $dashScript --push
+            }
         } else {
             python $dashScript
         }

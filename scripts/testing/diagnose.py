@@ -327,7 +327,7 @@ def check_funnel_activity(prom_url: str):
     """Check observed funnel and real-time abandonment metrics in Prometheus."""
     print("\n\033[96m[2/3] 🛒 CHECKING OBSERVED E-COMMERCE FUNNEL & CART ABANDONMENT ACTIVITY\033[0m")
     queries = [
-        ("Cart Abandonment Rate (%)", 'max(ecommerce_cart_abandonment_rate_percent) or vector(0)'),
+        ("Cart Abandonment Rate (%)", 'max(ecommerce_cart_abandonment_rate) and max(ecommerce_cart_sessions_eligible) > 0 and (time() - max(ecommerce_cart_abandonment_last_success_timestamp_seconds) < 60)'),
         ("Cart add events in 1h", 'sum(increase(ecommerce_funnel_events_total{event_type="cart_add"}[1h])) or vector(0)'),
         ("Checkout start events in 1h", 'sum(increase(ecommerce_funnel_events_total{event_type="checkout_start"}[1h])) or vector(0)'),
         ("Payment step events in 1h", 'sum(increase(ecommerce_funnel_events_total{event_type="checkout_step",step="PAYMENT"}[1h])) or vector(0)'),

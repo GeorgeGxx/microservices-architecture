@@ -35,7 +35,7 @@ keda:
   kafka:
     enabled: true
     bootstrapServers: kafka.data.svc.cluster.local:9092
-    consumerGroup: analytics-service-group
+    consumerGroup: analytics-service-group-v2
     topic: orders-topic
     lagThreshold: "10"
     offsetResetPolicy: latest
@@ -63,7 +63,9 @@ env:
   KAFKA_ORDERS_TOPIC: "orders-topic"
   KAFKA_PAYMENTS_TOPIC: "payments-topic"
   KAFKA_FULFILLMENT_TOPIC: "fulfillment-topic"
-  KAFKA_GROUP_ID: "analytics-service-group"
+  KAFKA_GROUP_ID: "analytics-service-group-v2"
+  CART_ABANDONMENT_WINDOW_MINUTES: "30"
+  CART_ABANDONMENT_LOOKBACK_HOURS: "24"
 
 envFrom:
   configMapRef: microservices-config

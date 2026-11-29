@@ -2,13 +2,14 @@ import asyncio
 from collections import OrderedDict
 import json
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from aiokafka import AIOKafkaConsumer
 from app.config import settings
 from app.infrastructure.database import AsyncSessionLocal
 from app.infrastructure.orm_models import ProcessedAnalyticsEventOrm
 from app.infrastructure.repositories import SqlAlchemyAnalyticsStateRepository, SqlAlchemyFunnelRepository
-from app.domain.models import FunnelEvent, EventType, FunnelMetrics
+from app.domain.models import FunnelEvent, EventType
 from app.domain.event_contracts import (
     OrderEventContract,
     PaymentEventContract,
@@ -17,12 +18,11 @@ from app.domain.event_contracts import (
     unpack_cloud_event,
 )
 from app.infrastructure.metrics import (
-    cart_abandonment_gauge,
+    set_cart_abandonment_metrics,
     cohort_orders_gauge,
     cohort_revenue_gauge,
     orders_gauge,
     revenue_gauge,
-    active_pipeline_gauge,
     sku_sales_gauge,
 )
 
@@ -44,7 +44,6 @@ class AnalyticsKafkaConsumer:
         self.consumer = None
         self.is_running = False
         self.consume_task = None
-        self._order_stages: dict[str, str] = {}
         self._processed_event_ids: OrderedDict[str, None] = OrderedDict()
 
     async def start(self):
@@ -123,16 +122,15 @@ class AnalyticsKafkaConsumer:
             )
             await funnel_repo.save_event(purchase_event)
 
-            funnel_counts = await funnel_repo.count_events_by_type()
             sales_totals = await state_repo.get_sales_totals()
-            cart_adds = funnel_counts.get("CART_ADD", 0)
-            checkout_starts = funnel_counts.get("CHECKOUT_START", 0)
-            checkout_steps = funnel_counts.get("CHECKOUT_STEP", 0)
             completed = sales_totals.get("completed_orders", 0)
             orders_gauge.labels("COMPLETED").set(completed)
             revenue_gauge.set(round(sales_totals.get("total_revenue_usd", 0.0), 2))
-            metrics = FunnelMetrics.calculate(cart_adds, checkout_starts, checkout_steps, completed)
-            cart_abandonment_gauge.set(metrics.cart_abandonment_rate_pct)
+            now = datetime.now(timezone.utc)
+            cutoff = now - timedelta(minutes=settings.cart_abandonment_window_minutes)
+            eligible_since = now - timedelta(hours=settings.cart_abandonment_lookback_hours)
+            eligible_sessions, abandoned_sessions = await funnel_repo.count_eligible_cart_sessions(eligible_since, cutoff)
+            set_cart_abandonment_metrics(eligible_sessions, abandoned_sessions)
 
             cohort_summary = await state_repo.get_cohort_summary()
             cohort_orders_gauge.labels("first_time").set(cohort_summary.first_time_orders)
@@ -158,52 +156,39 @@ class AnalyticsKafkaConsumer:
                     sku_sales_gauge.labels(str(sku)).inc(qty)
                     await state_repo.record_sku_sales(str(sku), qty)
 
-    def _update_pipeline_stage(self, order_number: Optional[str], new_status: str) -> None:
-        if not order_number:
-            if new_status in PIPELINE_STATUSES:
-                active_pipeline_gauge.labels(new_status).inc()
-            elif new_status == "CANCELLED":
-                orders_gauge.labels("CANCELLED").inc()
+    @staticmethod
+    async def _record_pipeline_stage(order_number: Optional[str], status: str) -> None:
+        if not order_number or status not in PIPELINE_STATUSES | {"CANCELLED"}:
             return
+        async with AsyncSessionLocal() as session:
+            state_repo = SqlAlchemyAnalyticsStateRepository(session)
+            await state_repo.record_pipeline_status(order_number, status)
 
-        old_status = self._order_stages.get(order_number)
-        if old_status == new_status:
-            return
-
-        if old_status in PIPELINE_STATUSES:
-            try:
-                active_pipeline_gauge.labels(old_status).dec()
-            except Exception:
-                pass
-
-        if new_status in PIPELINE_STATUSES:
-            active_pipeline_gauge.labels(new_status).inc()
-            self._order_stages[order_number] = new_status
-        elif new_status == "CANCELLED":
-            orders_gauge.labels("CANCELLED").inc()
-            self._order_stages[order_number] = "CANCELLED"
-        else:
-            self._order_stages.pop(order_number, None)
-
-    async def _handle_orders_event(self, order_data: dict) -> None:
+    async def _handle_orders_event(
+        self,
+        order_data: dict,
+        *,
+        track_sales: bool = True,
+    ) -> None:
         order = OrderEventContract.model_validate(order_data)
         status = (order.order_status or "").upper()
         if status == "IN_TRANSIT":
             status = "SHIPPED"
         if status:
-            self._update_pipeline_stage(order.order_number, status)
+            await self._record_pipeline_stage(order.order_number, status)
 
-        try:
-            await self._track_sku_sales(order.items)
-        except Exception:
-            pass
+        if track_sales:
+            try:
+                await self._track_sku_sales(order.items)
+            except Exception:
+                pass
 
-    def _handle_fulfillment_event(self, fulfillment_data: dict) -> None:
+    async def _handle_fulfillment_event(self, fulfillment_data: dict) -> None:
         fulfillment = FulfillmentEventContract.model_validate(fulfillment_data)
         event_type = (fulfillment.event_type or "").upper()
         mapped_status = FULFILLMENT_STATUS_MAP.get(event_type)
         if mapped_status:
-            self._update_pipeline_stage(fulfillment.order_number, mapped_status)
+            await self._record_pipeline_stage(fulfillment.order_number, mapped_status)
 
     async def _handle_payment_event(self, topic: str, payment_data: dict) -> None:
         payment = PaymentEventContract.model_validate(payment_data)
@@ -277,12 +262,17 @@ class AnalyticsKafkaConsumer:
             dedup_key = event_id or (f"{topic}:{offset_str}:{order_key}:{status_key}" if offset_str else None)
             if dedup_key and await self._is_durably_processed(dedup_key):
                 logger.debug(f"Skipping duplicate event key {dedup_key}")
+                # Reapply idempotent stage upserts while avoiding non-idempotent sales side effects.
+                if topic == settings.kafka_orders_topic:
+                    await self._handle_orders_event(payload, track_sales=False)
+                elif topic == settings.kafka_fulfillment_topic:
+                    await self._handle_fulfillment_event(payload)
                 return True
 
             if topic == settings.kafka_orders_topic:
                 await self._handle_orders_event(payload)
             elif topic == settings.kafka_fulfillment_topic:
-                self._handle_fulfillment_event(payload)
+                await self._handle_fulfillment_event(payload)
 
             await self._handle_payment_event(topic, payload)
 

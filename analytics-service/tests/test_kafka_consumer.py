@@ -30,6 +30,7 @@ async def test_kafka_consumer_process_payment_message():
             mock_funnel_cls.return_value = mock_funnel
 
             mock_funnel.count_events_by_type.return_value = {"CART_ADD": 10}
+            mock_funnel.count_eligible_cart_sessions = AsyncMock(return_value=(0, 0))
             mock_state.get_sales_totals.return_value = {"completed_orders": 8}
             mock_cohort = MagicMock(
                 first_time_orders=2, first_time_revenue=100.0,
@@ -71,8 +72,13 @@ async def test_kafka_consumer_process_orders_and_fulfillment_messages():
         "orderStatus": "PLACED",
         "items": [{"sku": "SKU-1001", "quantity": 3}],
     }).encode("utf-8")
-    await consumer._process_message(order_msg)
-    assert consumer._order_stages["ORD-111"] == "PLACED"
+    with patch("app.infrastructure.kafka_consumer.AsyncSessionLocal") as mock_session_cls, \
+         patch("app.infrastructure.kafka_consumer.SqlAlchemyAnalyticsStateRepository") as mock_state_cls:
+        mock_session_cls.return_value.__aenter__.return_value = AsyncMock()
+        mock_state = AsyncMock()
+        mock_state_cls.return_value = mock_state
+        await consumer._process_message(order_msg)
+        mock_state.record_pipeline_status.assert_awaited_once_with("ORD-111", "PLACED")
 
     fulf_msg = MagicMock()
     fulf_msg.topic = "fulfillment-topic"
@@ -80,8 +86,13 @@ async def test_kafka_consumer_process_orders_and_fulfillment_messages():
         "eventType": "SHIPMENT_DISPATCHED",
         "orderNumber": "ORD-111",
     }).encode("utf-8")
-    await consumer._process_message(fulf_msg)
-    assert consumer._order_stages["ORD-111"] == "SHIPPED"
+    with patch("app.infrastructure.kafka_consumer.AsyncSessionLocal") as mock_session_cls, \
+         patch("app.infrastructure.kafka_consumer.SqlAlchemyAnalyticsStateRepository") as mock_state_cls:
+        mock_session_cls.return_value.__aenter__.return_value = AsyncMock()
+        mock_state = AsyncMock()
+        mock_state_cls.return_value = mock_state
+        await consumer._process_message(fulf_msg)
+        mock_state.record_pipeline_status.assert_awaited_once_with("ORD-111", "SHIPPED")
 
     cancel_msg = MagicMock()
     cancel_msg.topic = "orders-topic"
@@ -89,8 +100,13 @@ async def test_kafka_consumer_process_orders_and_fulfillment_messages():
         "orderNumber": "ORD-111",
         "orderStatus": "CANCELLED",
     }).encode("utf-8")
-    await consumer._process_message(cancel_msg)
-    assert consumer._order_stages["ORD-111"] == "CANCELLED"
+    with patch("app.infrastructure.kafka_consumer.AsyncSessionLocal") as mock_session_cls, \
+         patch("app.infrastructure.kafka_consumer.SqlAlchemyAnalyticsStateRepository") as mock_state_cls:
+        mock_session_cls.return_value.__aenter__.return_value = AsyncMock()
+        mock_state = AsyncMock()
+        mock_state_cls.return_value = mock_state
+        await consumer._process_message(cancel_msg)
+        mock_state.record_pipeline_status.assert_awaited_once_with("ORD-111", "CANCELLED")
 
 @pytest.mark.asyncio
 async def test_kafka_consumer_stop():

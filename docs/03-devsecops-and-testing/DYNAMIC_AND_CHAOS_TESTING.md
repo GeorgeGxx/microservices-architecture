@@ -193,7 +193,7 @@ The DDoS probe targets frontend Nginx (default `http://127.0.0.1:5173`) so it tr
 
 The **Observed Funnel Event Activity** panel in **E-Commerce Business Intelligence & Inventory Operations** reports event counts in the selected time range. The Orders Service increments counters only when it receives `CART_ADD`, `CHECKOUT_START`, or `CHECKOUT_STEP`. These counters are process-local and reset when the service restarts.
 
-The funnel telemetry pipeline synchronizes events across both `orders-service` and `analytics-service`. The Business Operations dashboard displays real-time cart abandonment rate and progressive conversion stages across the buyer journey.
+The funnel telemetry pipeline synchronizes observed event counters across `orders-service` and durable session events in `analytics-service`. Cart abandonment is calculated only from unique storefront sessions whose latest cart event is 30 minutes to 24 hours old and has no correlated purchase. Synthetic simulator events are tagged and excluded; aggregate counter traffic is not treated as abandonment. Order pipeline stages are materialized per order in Analytics PostgreSQL and replayed from retained Kafka history into a versioned consumer group when bootstrapping the projection. Grafana reports no data when there are no eligible carts or when PostgreSQL refresh is stale instead of presenting artificial zero or old values.
 
 #### Method 1: Send Synchronized Funnel Events
 
@@ -201,7 +201,7 @@ The funnel telemetry pipeline synchronizes events across both `orders-service` a
 .\platform-minikube.ps1 funnel-demo -Count 50 -Category Electronics
 ```
 
-The command sends 50 synchronized conversion funnel events across both `orders-service` (`/api/order/funnel`) and `analytics-service` (`/api/v1/analytics/events`), populating all three preliminary stages (`CART_ADD` 100%, `CHECKOUT_START` ~60%, `CHECKOUT_STEP` ~45%) with pacing that respects the Nginx edge rate limiter. After the next Prometheus scrape, the Grafana funnel stages and cart abandonment rate gauge update immediately.
+The command sends 50 synchronized conversion funnel events across both `orders-service` (`/api/order/funnel`) and `analytics-service` (`/api/v1/analytics/events`), populating observed stages with pacing that respects the Nginx edge rate limiter. These demo events do not enter the business abandonment numerator or denominator.
 
 #### Method 2: Exercise the observed funnel stages via Shopper Simulator
 
@@ -211,7 +211,7 @@ The multi-threaded traffic simulator sends synchronized `CART_ADD`, `CHECKOUT_ST
 .\platform-minikube.ps1 simulate -Orders 20 -Concurrency 4
 ```
 
-The simulator models realistic e-commerce buyer journeys (~65% cart abandonment drop-off, ~15% checkout drop-off, and ~10% payment drop-off) keeping the analytics gauge and Prometheus funnel counters aligned with live completed orders.
+The simulator models realistic e-commerce buyer journeys (~65% cart abandonment drop-off, ~15% checkout drop-off, and ~10% payment drop-off). Its session events are tagged as synthetic test traffic, so they exercise the funnel without contaminating the storefront abandonment KPI.
 
 ### 📦 Postman & Newman Test Suite (Unified Collection):
 The repository maintains a 23-request Postman collection in [`devsecops/testing/newman/microservices.postman_collection.json`](../../devsecops/testing/newman/microservices.postman_collection.json) for headless CI/CD execution with Newman (54 automated assertions, 100% pass rate). Its JSON export is generated via `.\platform-minikube.ps1 postman-gen`. The suite targets **Cosmo Router with GraphQL Federation v2**, **Keycloak OIDC**, and **MLOps Demand Forecasting**:
