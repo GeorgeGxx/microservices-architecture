@@ -164,6 +164,12 @@ spec:
               value: {{ .Values.glitchtip.retentionDays | quote }}
             - name: ENABLE_ORGANIZATION_CREATION
               value: "false"
+            - name: ENABLE_USER_REGISTRATION
+              value: "false"
+            - name: GLITCHTIP_ENABLE_UPTIME
+              value: "false"
+            - name: GLITCHTIP_ENABLE_LOGS
+              value: "false"
             - name: DEFAULT_FROM_EMAIL
               value: {{ .Values.glitchtip.defaultFromEmail | quote }}
             - name: ALLOWED_HOSTS

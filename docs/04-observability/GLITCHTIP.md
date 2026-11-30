@@ -2,7 +2,7 @@
 
 ## Selected release
 
-- GlitchTip image: `glitchtip/glitchtip:7.0.0` (exact stable tag; latest stable observed on 2026-11-18).
+- GlitchTip image: `glitchtip/glitchtip:7.0.0` (pinned application version).
 - Official Helm chart: `9.2.0`, appVersion `7.0.0` (chart digest `sha256:a14b1face40ee3631ae017d5ed213ee19536f94e5d568cf06675eb9e8b8bf8f5`).
 - Local database: PostgreSQL `18.6-alpine` by default (`POSTGRES_VERSION`); GlitchTip 7.0 requires PostgreSQL 15 or newer. The official installation page still says 14+, so the 7.0 release note takes precedence.
 - The Kubernetes deployment uses authenticated Valkey. Local Compose reuses its authenticated Redis service.
@@ -21,7 +21,7 @@ $env:GLITCHTIP_ADMIN_PASSWORD = '<strong local password>'
 ./scripts/start-glitchtip-compose.ps1
 ```
 
-Open `http://localhost:8090` and sign in with the configured admin email and password. GlitchTip runs migrations and idempotently recreates the `microservices-development` organization and service projects every time its container starts. Use the start script for a complete startup: it waits for GlitchTip, obtains the current project DSNs, stores them in the ignored local `.env`, rebuilds the frontend with its browser DSN, and starts/recreates backend services with their DSNs. Run it after changing the GlitchTip URL or after an intentional database reset. Compose waits for PostgreSQL and Redis before starting GlitchTip. Keep all passwords, DSNs, and `GLITCHTIP_SECRET_KEY` out of Git. When testing ingestion, use a synthetic exception. `docker compose down -v` now removes the managed database volume and its event history; the next run of the start script recreates the organization/projects and reconnects all services. This is configuration recovery, not data backup: back up the database if event history or user-created settings must survive a volume deletion.
+Open `http://localhost:8090` and sign in with the configured admin email and password. GlitchTip runs migrations and idempotently recreates the `microservices-development` organization and service projects every time its container starts. Use the start script for a complete startup: it waits for GlitchTip, obtains the current project DSNs, stores them in the ignored local `.env`, rebuilds the frontend with its browser DSN, and starts/recreates backend services with their DSNs. Run it after changing the GlitchTip URL or after an intentional database reset. Compose waits for PostgreSQL and the existing authenticated Redis service before starting GlitchTip. Organization creation is disabled after the local admin is provisioned. Keep all passwords, DSNs, and `GLITCHTIP_SECRET_KEY` out of Git. When testing ingestion, use a synthetic exception. `docker compose down -v` now removes the managed database volume and its event history; the next run of the start script recreates the organization/projects and reconnects all services. This is configuration recovery, not data backup: back up the database if event history or user-created settings must survive a volume deletion.
 
 ## Kubernetes and AWS
 
