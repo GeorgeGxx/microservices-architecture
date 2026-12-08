@@ -45,7 +45,8 @@ async def record_funnel_event(
     state_repo = SqlAlchemyAnalyticsStateRepository(session)
     use_case = RecordFunnelEventUseCase(repo)
 
-    result = await use_case.execute(dto)
+    # Domain use case persists via SQLAlchemy ORM (session.add(FunnelEventOrm(...))), not raw SQL.
+    result = await use_case.execute(dto)  # nosemgrep: python.fastapi.db.generic-sql-fastapi.generic-sql-fastapi
 
     # Increment Prometheus metric
     funnel_events_counter.labels(

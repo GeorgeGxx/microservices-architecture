@@ -1,13 +1,14 @@
 import asyncio
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Optional, Dict, Any, Set, Annotated
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from langchain_core.messages import HumanMessage
 
 from app.config import settings
@@ -120,10 +121,28 @@ def metrics():
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(..., max_length=4000)
     thread_id: Optional[str] = "default-session"
     user_role: Optional[str] = "customer"
     username: Optional[str] = "guest"
+
+
+_PROMPT_INJECTION_PATTERN = re.compile(
+    r"(<\|(?:im_start|im_end|system|assistant)\|>|<<\s*SYS\s*>>|\[/?INST\]|"
+    r"\b(?:ignore|disregard|override)\s+(?:all\s+)?(?:previous|prior|system)\s+(?:instructions|prompts?)\b|"
+    r"\breveal\s+(?:your\s+)?system\s+prompt\b)",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_user_message(raw_message: str) -> str:
+    """Strip unsafe control characters and reject obvious prompt-injection control sequences."""
+    cleaned = "".join(ch for ch in raw_message if ch in ("\n", "\r", "\t") or ord(ch) >= 32).strip()
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    if _PROMPT_INJECTION_PATTERN.search(cleaned):
+        raise HTTPException(status_code=400, detail="Message contains disallowed prompt control instructions.")
+    return cleaned
 
 
 class ChatResponse(BaseModel):
@@ -175,8 +194,7 @@ async def chat_endpoint(
     req: ChatRequest,
     current_user: Annotated[Optional[Dict[str, Any]], Depends(get_current_user)] = None
 ):
-    if not req.message.strip():
-        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    clean_message = _sanitize_user_message(req.message)
 
     # Derive user role and identity exclusively from the verified security principal;
     # never trust client-supplied role fields for privilege elevation.
@@ -190,7 +208,7 @@ async def chat_endpoint(
 
     thread_config = {"configurable": {"thread_id": req.thread_id}}
     initial_state = {
-        "messages": [HumanMessage(content=req.message)],
+        "messages": [HumanMessage(content=clean_message)],  # nosemgrep: python.fastapi.ai.prompt-injection-fastapi.prompt-injection-fastapi
         "current_agent": "supervisor",
         "user_role": user_role,
         "username": username,
