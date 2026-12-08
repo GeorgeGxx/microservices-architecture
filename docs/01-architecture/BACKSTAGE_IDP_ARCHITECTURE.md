@@ -49,7 +49,7 @@ All 5 Golden Path templates under `backstage/templates/` adhere to strict supply
 - Only declarative actions (`fetch:template`, `publish:github:pull-request`, `catalog:register`) are permitted.
 - Arbitrary shell execution (`execute:shell`) is strictly prohibited.
 - Input parameters enforce strict regex validation (`^[a-z][a-z0-9-]*-service$`).
-- All scaffolded changes open pull requests that must pass Gitleaks, Semgrep (`v1.110.0`), Trivy (`v0.76.1`), Conftest (`v0.58.0`), and SonarQube Cloud quality gates before merge.
+- All scaffolded changes open pull requests that must pass Gitleaks, Semgrep (`v1.188.0`), Trivy (`v0.77.0`), Conftest (`v0.58.0`), and SonarQube Cloud quality gates before merge.
 
 ---
 

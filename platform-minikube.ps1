@@ -853,7 +853,7 @@ function Invoke-CliToolsAudit {
                     continue
                 }
                 Write-Host "Installing $($tool.Command) with pip ($($tool.Purpose))..." -ForegroundColor Yellow
-                & python -m pip install "semgrep==1.110.0"
+                & python -m pip install "semgrep==1.188.0"
             } else {
                 Write-Host "Installing $($tool.Id) ($($tool.Purpose))..." -ForegroundColor Yellow
                 & winget install --id $tool.Id --exact --silent --accept-source-agreements --accept-package-agreements --disable-interactivity
@@ -1128,7 +1128,7 @@ function Invoke-LocalDevSecOpsScan {
         Write-Host "  ── [2/$totalGates] Semgrep: Static Application Security Testing (SAST) ──" -ForegroundColor Cyan
         Write-Host "  Evaluating centralized SAST ruleset (devsecops/sast/semgrep/semgrep-rules.yaml)..." -ForegroundColor Gray
         if (Get-Command semgrep -ErrorAction SilentlyContinue) {
-            $semgrepOut = @(& semgrep scan --quiet --config $semgrepConfig --severity ERROR --error $root 2>&1)
+            $semgrepOut = @(& semgrep scan --quiet --config $semgrepConfig --config p/security-audit --severity ERROR --error $root 2>&1)
             if ($LASTEXITCODE -ne 0) {
                 $semgrepOut | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
                 throw "Semgrep SAST reported ERROR-severity findings (exit $LASTEXITCODE)."
@@ -1137,17 +1137,17 @@ function Invoke-LocalDevSecOpsScan {
         } elseif (Get-Command docker -ErrorAction SilentlyContinue) {
             & docker info *> $null
             if ($LASTEXITCODE -eq 0) {
-                $semgrepOut = @(& docker run --rm -v "${root}:/src:ro" -w /src returntocorp/semgrep:1.110.0 semgrep scan --quiet --config devsecops/sast/semgrep/semgrep-rules.yaml --severity ERROR --error 2>&1)
+                $semgrepOut = @(& docker run --rm -v "${root}:/src:ro" -w /src returntocorp/semgrep:1.188.0 semgrep scan --quiet --config devsecops/sast/semgrep/semgrep-rules.yaml --config p/security-audit --severity ERROR --error 2>&1)
                 if ($LASTEXITCODE -ne 0) {
                     $semgrepOut | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
                     throw "Semgrep SAST container reported ERROR-severity findings (exit $LASTEXITCODE)."
                 }
-                Write-Host "  [OK] Semgrep: 0 ERROR-severity SAST findings detected (returntocorp/semgrep:1.110.0)." -ForegroundColor Green
+                Write-Host "  [OK] Semgrep: 0 ERROR-severity SAST findings detected (returntocorp/semgrep:1.188.0)." -ForegroundColor Green
             } else {
                 Write-Host "  [WARN] Semgrep CLI is not installed and Docker daemon is offline; validated ruleset syntax at $semgrepConfig." -ForegroundColor Yellow
             }
         } else {
-            Write-Host "  [WARN] Semgrep CLI is not installed on host; install via 'pip install semgrep==1.110.0' or run with Docker active." -ForegroundColor Yellow
+            Write-Host "  [WARN] Semgrep CLI is not installed on host; install via 'pip install semgrep==1.188.0' or run with Docker active." -ForegroundColor Yellow
         }
 
         # --- [3/N] TFLint ---
@@ -1212,6 +1212,11 @@ function Invoke-LocalDevSecOpsScan {
                 Remove-Item -LiteralPath $trivyReportPath -Force -ErrorAction SilentlyContinue
             }
         }
+
+        Write-Host ""
+        Write-Host "  ── Trivy: Dependency Vulnerability Gate ──" -ForegroundColor Cyan
+        & trivy fs --quiet --config $trivyConfig --ignorefile $trivyIgnore --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 $root
+        if ($LASTEXITCODE -ne 0) { throw "Trivy found fixable HIGH/CRITICAL dependency vulnerabilities." }
 
         # --- [5/N] Conftest ---
         if ($IncludeRenderedPolicy) {
@@ -2838,7 +2843,7 @@ function Get-PlatformToolInventory {
         [pscustomobject]@{ Id = 'Git.Git'; Command = 'git'; Purpose = 'Version control' },
         [pscustomobject]@{ Id = 'Cloudflare.cloudflared'; Command = 'cloudflared'; Purpose = 'Documented tunnel workflows' },
         [pscustomobject]@{ Id = 'Scoop: conftest'; Command = 'conftest'; Purpose = 'Helm/Rego policy gate'; Installer = 'scoop' },
-        [pscustomobject]@{ Id = 'pip: semgrep==1.110.0'; Command = 'semgrep'; Purpose = 'SAST security scanning'; Installer = 'pip' }
+        [pscustomobject]@{ Id = 'pip: semgrep==1.188.0'; Command = 'semgrep'; Purpose = 'SAST security scanning'; Installer = 'pip' }
     )
 }
 

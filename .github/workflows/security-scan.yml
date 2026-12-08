@@ -16,7 +16,6 @@ on:
       - '**/poetry.lock'
       - '**/uv.lock'
       - '**/Dockerfile*'
-      - '.snyk'
       - '.trivyignore'
       - '.gitleaksignore'
       - 'devsecops/**'
@@ -64,7 +63,7 @@ jobs:
         continue-on-error: true
         with:
           scan-type: 'fs'
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           scan-ref: '.'
           trivy-config: 'devsecops/compliance/trivy/trivy-sarif.yaml'
           format: 'sarif'
@@ -130,7 +129,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           scan-ref: .
           trivy-config: devsecops/compliance/trivy/trivy-sarif.yaml
           format: sarif
@@ -178,7 +177,7 @@ jobs:
   # JOB 5: Semgrep Repository-Wide Static Application Security Testing (SAST)
   # ==========================================================
   semgrep-scan:
-    name: 🔍 5. Semgrep Repository-Wide SAST Audit (Pinned v1.110.0)
+    name: 🔍 5. Semgrep Repository-Wide SAST Audit (Pinned v1.188.0)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -187,7 +186,7 @@ jobs:
 
       - name: Run Semgrep SAST with Centralized Policy Ruleset
         env:
-          SEMGREP_VERSION: "1.110.0"
+          SEMGREP_VERSION: "1.188.0"
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src "returntocorp/semgrep:${SEMGREP_VERSION}" \
             semgrep scan \

@@ -13,7 +13,7 @@
     jenkins_workspace: /home/jenkins/agent
     go_version: "1.23.3"
     helm_version: "v4.3.1"
-    trivy_version: "0.76.1"
+    trivy_version: "0.77.0"
     terraform_version: "1.16.2"
     tflint_version: "v0.64.0"
     cosign_version: "v3.1.3"

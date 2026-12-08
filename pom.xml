@@ -180,7 +180,7 @@
 				<artifactId>snappy-java</artifactId>
 				<version>${snappy-java.version}</version>
 			</dependency>
-			<!-- Security Patches for Snyk Security (SNYK-JAVA-TOOLSJACKSONCORE-21761838, SNYK-JAVA-COMFASTERXMLJACKSONCORE-21761837) -->
+			<!-- Security patches for Flyway and Jackson dependencies. -->
 			<dependency>
 				<groupId>org.flywaydb</groupId>
 				<artifactId>flyway-core</artifactId>
@@ -206,13 +206,13 @@
 				<artifactId>jackson-core</artifactId>
 				<version>${tools-jackson.version}</version>
 			</dependency>
-			<!-- Security Patches for ZSTD-JNI (SNYK-JAVA-COMGITHUBLUBEN-19653585, SNYK-JAVA-COMGITHUBLUBEN-19659571) -->
+			<!-- Security patches for Zstandard JNI. -->
 			<dependency>
 				<groupId>com.github.luben</groupId>
 				<artifactId>zstd-jni</artifactId>
 				<version>${zstd-jni.version}</version>
 			</dependency>
-			<!-- Security Patches for BouncyCastle (SNYK-JAVA-ORGBOUNCYCASTLE-20419436, SNYK-JAVA-ORGBOUNCYCASTLE-20419452) -->
+			<!-- Security patches for BouncyCastle. -->
 			<dependency>
 				<groupId>org.bouncycastle</groupId>
 				<artifactId>bcprov-jdk18on</artifactId>
@@ -239,7 +239,7 @@
 					</exclusion>
 				</exclusions>
 			</dependency>
-			<!-- SLF4J v2.0.20 & Logback v1.6.5 Explicit Version Pinning for Observability & Security (SNYK-JAVA-CHQOSLOGBACK-19882330, SNYK-JAVA-CHQOSLOGBACK-20824362) -->
+			<!-- Explicit SLF4J v2.0.20 and Logback v1.6.5 pins for observability and security. -->
 			<dependency>
 				<groupId>org.slf4j</groupId>
 				<artifactId>slf4j-api</artifactId>

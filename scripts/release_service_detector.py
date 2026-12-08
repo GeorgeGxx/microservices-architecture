@@ -206,7 +206,7 @@ def requires_infrastructure_checks(paths: list[str]) -> bool:
 def requires_security_checks(paths: list[str]) -> bool:
     dependency_names = {
         "pom.xml", "go.mod", "go.sum", "package.json", "package-lock.json",
-        "pnpm-lock.yaml", "yarn.lock", "poetry.lock", "uv.lock", ".snyk",
+        "pnpm-lock.yaml", "yarn.lock", "poetry.lock", "uv.lock",
         ".trivyignore", ".gitleaksignore",
     }
     return any(

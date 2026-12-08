@@ -13,8 +13,8 @@ metadata:
     backstage.io/kubernetes-id: frontend
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-frontend
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - react-19
@@ -51,8 +51,8 @@ metadata:
     backstage.io/techdocs-ref: dir:.
     backstage.io/kubernetes-id: cosmo-router
     argocd/app-name: microservices-prod
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - graphql-federation
@@ -97,8 +97,8 @@ metadata:
     backstage.io/kubernetes-id: products-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-products-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - java-21
@@ -130,8 +130,8 @@ metadata:
     backstage.io/kubernetes-id: orders-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-orders-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - java-21
@@ -171,8 +171,8 @@ metadata:
     backstage.io/kubernetes-id: inventory-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-inventory-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - java-21
@@ -205,8 +205,8 @@ metadata:
     backstage.io/kubernetes-id: notification-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-notification-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - java-21
@@ -265,8 +265,8 @@ metadata:
     backstage.io/kubernetes-id: payments-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-payments-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - golang-1-27
@@ -301,8 +301,8 @@ metadata:
     backstage.io/kubernetes-id: fulfillment-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-fulfillment-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - nodejs-24
@@ -338,8 +338,8 @@ metadata:
     backstage.io/kubernetes-id: analytics-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-analytics-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - python-3-12
@@ -372,8 +372,8 @@ metadata:
     backstage.io/kubernetes-id: ai-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-ai-service
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - python-3-12
@@ -412,8 +412,8 @@ metadata:
     backstage.io/kubernetes-id: demand-forecast-service
     argocd/app-name: microservices-prod
     sonarqube.org/project-key: msa-demand-forecast
-    devsecops.georgegxx.dev/sast-scanner: semgrep-1.110.0
-    devsecops.georgegxx.dev/container-scanner: trivy-0.76.1
+    devsecops.georgegxx.dev/sast-scanner: semgrep-1.188.0
+    devsecops.georgegxx.dev/container-scanner: trivy-0.77.0
     devsecops.georgegxx.dev/supply-chain-signing: cosign-3.1.3
   tags:
     - python-3-12

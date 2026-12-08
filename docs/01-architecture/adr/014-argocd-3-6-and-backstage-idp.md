@@ -20,7 +20,7 @@ A comprehensive repository-wide audit identified four strategic platform enginee
    - Maintain dedicated, schema-validated Helm values profiles in `deploy/helm/values/argocd-minikube.yaml` and `deploy/helm/values/argocd-prod.yaml`.
    - Enforce least-privilege RBAC (`policy.default: role:readonly`) including Argo CD 3.6's separate `applications, rollback` permission and Keycloak OIDC (`microservices-realm`) group bindings.
 2. **Harmonize AWS DevSecOps & OCI Image Signing:**
-   - Pin Semgrep to `1.110.0` across GitHub Actions, Azure DevOps, and Bitbucket Pipelines with a centralized policy ruleset at `devsecops/sast/semgrep/semgrep-rules.yaml`.
+   - Pin Semgrep to `1.188.0` across GitHub Actions, Azure DevOps, and Bitbucket Pipelines with a centralized policy ruleset at `devsecops/sast/semgrep/semgrep-rules.yaml`.
    - Integrate Cosign `v3.1.3` OCI image signing by immutable `@sha256` digest upon registry push and pre-deployment signature verification before Argo CD or Helm promotion, while preserving `verify-blob` verification on `supply-chain-manifest.json`.
    - Standardize Azure DevOps on Node.js `24.x` (`versionSpec: '24.x'`).
 3. **Adopt Backstage IDP (`v1.56.3`) with Strict Operational Independence & 2-Version Release Governance:**

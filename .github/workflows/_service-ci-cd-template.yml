@@ -325,17 +325,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: devsecops/sast/gitleaks/.gitleaks.toml
 
-      # Semgrep SAST — Pinned v1.110.0 with centralized ruleset (devsecops/sast/semgrep/semgrep-rules.yaml)
-      - name: Run Semgrep Security Scanner (Pinned v1.110.0)
+      # Semgrep SAST — Pinned v1.188.0 with centralized ruleset (devsecops/sast/semgrep/semgrep-rules.yaml)
+      - name: Run Semgrep Security Scanner (Pinned v1.188.0)
         env:
-          SEMGREP_VERSION: "1.110.0"
+          SEMGREP_VERSION: "1.188.0"
         run: |
           if command -v docker &>/dev/null; then
             docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src "returntocorp/semgrep:${SEMGREP_VERSION}" \
               semgrep scan --config devsecops/sast/semgrep/semgrep-rules.yaml --config p/security-audit \
               --severity ERROR --error --sarif --output "semgrep-${INPUT_SERVICE_NAME}.sarif" "$INPUT_SERVICE_DIR"
           else
-            python3 -m pip install --upgrade pip && pip install "semgrep==${SEMGREP_VERSION}"
+            python3 -m pip install --disable-pip-version-check "semgrep==${SEMGREP_VERSION}"
             semgrep scan --config devsecops/sast/semgrep/semgrep-rules.yaml --config p/security-audit \
               --severity ERROR --error --sarif --output "semgrep-${INPUT_SERVICE_NAME}.sarif" "$INPUT_SERVICE_DIR"
           fi
@@ -354,7 +354,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           scan-ref: ${{ inputs.service-dir }}
           trivy-config: devsecops/compliance/trivy/trivy.yaml
           format: table
@@ -666,7 +666,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'image'
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           input: /tmp/${{ inputs.service-name }}-image.tar
           format: 'cyclonedx'
           output: 'sbom-${{ inputs.service-name }}.cdx.json'
@@ -701,7 +701,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'image'
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           input: /tmp/${{ inputs.service-name }}-image.tar
           trivy-config: devsecops/compliance/trivy/trivy.yaml
           format: 'table'
@@ -713,7 +713,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'image'
-          version: 'v0.76.1'
+          version: 'v0.77.0'
           input: /tmp/${{ inputs.service-name }}-image.tar
           trivy-config: devsecops/compliance/trivy/trivy.yaml
           format: 'table'

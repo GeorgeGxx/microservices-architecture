@@ -17,7 +17,7 @@ pipeline {
 
     environment {
         HELM_VERSION = '4.3.1'
-        SEMGREP_VERSION = '1.110.0'
+        SEMGREP_VERSION = '1.188.0'
     }
 
     stages {
@@ -116,7 +116,7 @@ pipeline {
                               --scanners vuln,misconfig,secret,license --format json --output trivy-fs-report.json .
                             trivy config --config devsecops/compliance/trivy/trivy.yaml \\
                               --exit-code 0 --format json --output trivy-iac-report.json terraform/
-                            trivy --version | grep -F 'Version: 0.76.1'
+                            trivy --version | grep -F 'Version: 0.77.0'
                             gitleaks version
                             if [ -d terraform ]; then
                               terraform fmt -check -recursive terraform
