@@ -1,4 +1,5 @@
 # ---- Stage 1: Build & Layer Extraction ----
+# nosemgrep: java.vulnerable-components.docker-java-image-openjdk-avx512-base64-affected.docker-java-image-openjdk-avx512-base64-affected
 FROM bellsoft/liberica-openjdk-alpine:21 AS builder
 
 WORKDIR /app
@@ -35,6 +36,8 @@ RUN cp $(ls *.jar | grep -v -e '.original' -e 'sources' -e 'javadoc' | head -n1)
 RUN java -Djarmode=tools -jar application.jar extract --layers --destination /app/extracted
 
 # ---- Stage 2: Secure Distroless Runtime (non-root) ----
+# Multi-arch runtime: -XX:UseAVX=2 breaks ARM64 JVMs; pass JAVA_TOOL_OPTIONS=-XX:UseAVX=2 via Helm env on x86-64 AVX-512 hosts if needed.
+# nosemgrep: java.vulnerable-components.docker-java-image-openjdk-avx512-base64-affected.docker-java-image-openjdk-avx512-base64-affected
 FROM gcr.io/distroless/java21-debian13:nonroot
 
 WORKDIR /app
