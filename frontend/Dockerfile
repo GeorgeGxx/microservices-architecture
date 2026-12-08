@@ -1,5 +1,6 @@
 # ---- Stage 1: Build React 19 SPA with Vite ----
-FROM node:24-alpine AS build
+ARG NODE_VERSION=24.15-alpine
+FROM node:${NODE_VERSION} AS build
 ARG NPM_VERSION=11.19.1
 
 WORKDIR /app

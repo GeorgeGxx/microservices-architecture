@@ -216,7 +216,7 @@ export async function recordFunnelTelemetry(payload: FunnelTelemetryPayload): Pr
     );
     outcomes.forEach((outcome, index) => {
       if (outcome.status === 'rejected') {
-        console.warn(`Funnel telemetry request failed for ${requests[index].endpoint}`, outcome.reason);
+        console.warn('Funnel telemetry request failed:', requests[index].endpoint, outcome.reason);
       }
     });
   } catch {

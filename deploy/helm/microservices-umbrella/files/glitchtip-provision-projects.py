@@ -1,10 +1,9 @@
 import base64
+import http.client
 import json
 import os
 import ssl
 import time
-import urllib.error
-import urllib.request
 from urllib.parse import urlsplit
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "glitchtip.settings")
@@ -111,8 +110,8 @@ def write_dsns_to_kubernetes_secret(values):
     ca_path = os.path.join(secret_dir, "ca.crt")
     context = ssl.create_default_context(cafile=ca_path if os.path.exists(ca_path) else None)
     api_host = os.environ["KUBERNETES_SERVICE_HOST"]
-    api_port = os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443")
-    base_url = f"https://{api_host}:{api_port}/api/v1/namespaces/{namespace}/secrets"
+    api_port = int(os.environ.get("KUBERNETES_SERVICE_PORT_HTTPS", "443"))
+    secret_path = f"/api/v1/namespaces/{namespace}/secrets/glitchtip-project-dsns"
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
@@ -127,31 +126,34 @@ def write_dsns_to_kubernetes_secret(values):
             for name, value in values.items()
         },
     }
-    secret_url = f"{base_url}/glitchtip-project-dsns"
 
-    def request(url, method, body=None):
+    def request(method, body=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
         for attempt in range(5):
-            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            conn = http.client.HTTPSConnection(api_host, api_port, context=context, timeout=10)  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
             try:
-                return urllib.request.urlopen(req, context=context, timeout=10)
-            except urllib.error.HTTPError:
-                raise
-            except (urllib.error.URLError, OSError, TimeoutError):
+                conn.request(method, secret_path, body=data, headers=headers)
+                response = conn.getresponse()
+                payload = response.read()
+                if response.status >= 400:
+                    raise RuntimeError(f"Kubernetes API returned HTTP {response.status}")
+                return json.loads(payload) if payload else None
+            except (http.client.HTTPException, OSError, TimeoutError):
                 if attempt == 4:
                     raise
                 time.sleep(2**attempt)
+            finally:
+                conn.close()
 
     try:
-        with request(secret_url, "GET") as response:
-            secret["metadata"]["resourceVersion"] = json.load(response)["metadata"]["resourceVersion"]
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, TimeoutError) as error:
+        current = request("GET")
+        secret["metadata"]["resourceVersion"] = current["metadata"]["resourceVersion"]
+    except (http.client.HTTPException, OSError, TimeoutError, RuntimeError) as error:
         raise RuntimeError("Could not read the pre-created GlitchTip DSN Secret in Kubernetes") from error
 
     try:
-        with request(secret_url, "PUT", secret):
-            pass
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, TimeoutError) as error:
+        request("PUT", secret)
+    except (http.client.HTTPException, OSError, TimeoutError, RuntimeError) as error:
         raise RuntimeError("Could not update the GlitchTip DSN Secret in Kubernetes") from error
 
 

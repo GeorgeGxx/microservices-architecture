@@ -2,6 +2,9 @@ name: Microservices Architecture Security & Vulnerability Scan
 
 on:
   workflow_call:
+    secrets:
+      SEMGREP_APP_TOKEN:
+        required: false
   push:
     branches: [develop] # Paused until AWS cloud deployment is enabled: staging, master
     paths:

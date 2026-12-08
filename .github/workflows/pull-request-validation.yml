@@ -87,7 +87,10 @@ jobs:
       helm-values-key: ${{ matrix.helm-values-key || '' }}
       post-deploy-enabled: false
       publish-to-registry: false
-    secrets: inherit
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
 
   cosmo-router-checks:
     name: Compose and lint Cosmo Router
@@ -121,7 +124,8 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.security == 'true'
     uses: ./.github/workflows/security-scan.yml
-    secrets: inherit
+    secrets:
+      SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
 
   pr-validation:
     name: PR Validation

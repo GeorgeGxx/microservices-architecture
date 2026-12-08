@@ -7,12 +7,12 @@ Orchestrator Commands (platform-minikube.ps1):
   .\platform-minikube.ps1 diagrams
 ==============================================================================
 """
-import importlib
+
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-ET = importlib.import_module(".".join(("xml", "etree", "ElementTree")))
+import xml.etree.ElementTree as ET  # nosec B405: only used for XML generation, never parsing untrusted input
 
 def build_drawio_xml():
     root_mxfile = ET.Element("mxfile", host="Electron", pages="20", type="device")
