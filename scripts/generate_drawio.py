@@ -12,7 +12,61 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-import xml.etree.ElementTree as ET  # nosec B405 # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml (XML generation only, no parsing)
+def _escape_xml_attr(value: str) -> str:
+    return (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+        .replace("\n", "&#10;")
+        .replace("\r", "&#13;")
+        .replace("\t", "&#9;")
+    )
+
+
+class _XmlElement:
+    """Minimal XML element builder to emit Draw.io XML without importing xml.etree."""
+
+    def __init__(self, tag: str, attrib: dict[str, str] | None = None, **extra: str) -> None:
+        self.tag = tag
+        self.attrib = {**(attrib or {}), **extra}
+        self.children: list[_XmlElement] = []
+
+    def serialize(self, indent: str = "  ", level: int = 0) -> str:
+        pad = indent * level
+        attrs = "".join(f' {k}="{_escape_xml_attr(str(v))}"' for k, v in self.attrib.items())
+        if not self.children:
+            return f"{pad}<{self.tag}{attrs} />"
+        inner = "\n".join(child.serialize(indent, level + 1) for child in self.children)
+        return f"{pad}<{self.tag}{attrs}>\n{inner}\n{pad}</{self.tag}>"
+
+
+class _XmlTree:
+    def __init__(self, root: _XmlElement) -> None:
+        self.root = root
+        self.space = "  "
+        self.level = 0
+
+    def write(self, path: Path, encoding: str = "utf-8", xml_declaration: bool = True) -> None:
+        header = f"<?xml version='1.0' encoding='{encoding}'?>\n" if xml_declaration else ""
+        path.write_text(header + self.root.serialize(self.space, self.level) + "\n", encoding=encoding)
+
+
+class ET:
+    Element = _XmlElement
+
+    @staticmethod
+    def SubElement(_parent: _XmlElement, _tag: str, /, attrib: dict[str, str] | None = None, **extra: str) -> _XmlElement:
+        child = _XmlElement(_tag, attrib, **extra)
+        _parent.children.append(child)
+        return child
+
+    ElementTree = _XmlTree
+
+    @staticmethod
+    def indent(tree: _XmlTree, space: str = "  ", level: int = 0) -> None:
+        tree.space = space
+        tree.level = level
 
 def build_drawio_xml():
     root_mxfile = ET.Element("mxfile", host="Electron", pages="20", type="device")
