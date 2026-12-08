@@ -113,24 +113,11 @@ export class KeycloakAuthGuard implements CanActivate {
       return cached;
     }
 
-    const jwksUri = configuredJwksUri();
     try {
-      const resp = await fetch(jwksUri, { signal: AbortSignal.timeout(5000) });
-      if (!resp.ok) {
-        throw new UnauthorizedException('Unable to reach JWKS endpoint');
-      }
-      const body = (await resp.json()) as { keys?: JwkEntry[] };
-      const next = new Map<string, KeyObject>();
-      for (const jwk of body.keys || []) {
-        if (jwk.kty === 'RSA' && jwk.kid && jwk.n && jwk.e) {
-          next.set(jwk.kid, createPublicKey({ key: jwk as unknown as CryptoJsonWebKey, format: 'jwk' }));
-        }
-      }
-      this.cachedKeys = next;
-      this.fetchedAt = now;
+      await this.refreshJwksKeys(now);
     } catch (err) {
       if (cached && now - this.fetchedAt < 24 * 60 * 60 * 1000) {
-        this.logger.warn(`JWKS refresh failed (${err instanceof Error ? err.message : String(err)}); using cached key for kid=${kid}`);
+        this.logger.warn(`JWKS refresh failed (${this.formatError(err)}); using cached key for kid=${kid}`);
         return cached;
       }
       if (err instanceof UnauthorizedException) {
@@ -144,5 +131,32 @@ export class KeycloakAuthGuard implements CanActivate {
       throw new UnauthorizedException('Matching signing key not found');
     }
     return key;
+  }
+
+  private async refreshJwksKeys(now: number): Promise<void> {
+    const resp = await fetch(configuredJwksUri(), { signal: AbortSignal.timeout(5000) });
+    if (!resp.ok) {
+      throw new UnauthorizedException('Unable to reach JWKS endpoint');
+    }
+
+    const body = (await resp.json()) as { keys?: JwkEntry[] };
+    const next = new Map<string, KeyObject>();
+    for (const jwk of body.keys ?? []) {
+      if (jwk.kty === 'RSA' && jwk.kid && jwk.n && jwk.e) {
+        next.set(jwk.kid, createPublicKey({ key: jwk as unknown as CryptoJsonWebKey, format: 'jwk' }));
+      }
+    }
+    this.cachedKeys = next;
+    this.fetchedAt = now;
+  }
+
+  private formatError(err: unknown): string {
+    if (err instanceof Error) {
+      return err.message;
+    }
+    if (typeof err === 'string') {
+      return err;
+    }
+    return 'unknown error';
   }
 }
