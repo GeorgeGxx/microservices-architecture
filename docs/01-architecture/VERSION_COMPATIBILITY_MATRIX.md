@@ -21,7 +21,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 
 | Tool | Pinned Version | Primary Responsibility | Configuration / Policy Path | CI/CD Enforcement |
 |---|---|---|---|---|
-| **Semgrep** | **`1.188.0`** | Static Application Security Testing (SAST) | `devsecops/sast/semgrep/semgrep-rules.yaml` | GitHub Actions |
+| **Semgrep** | **`1.188.0`** | Static Application Security Testing (SAST) and Semgrep AppSec dashboard reporting | `devsecops/sast/semgrep/semgrep-rules.yaml` | GitHub Actions (`SEMGREP_APP_TOKEN` required for dashboard upload) |
 | **Trivy** | **`v0.77.0`** | Container, FS, Dependency, IaC & CycloneDX SBOM | `devsecops/compliance/trivy/trivy.yaml` | GitHub Actions |
 | **Gitleaks** | **`v8.24.2`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions |
 | **Conftest (OPA)** | **`v0.58.0`** | Pre-flight Kubernetes/Helm Rego Policy Gate | `devsecops/policies/conftest/kubernetes.rego` | GitHub Actions |

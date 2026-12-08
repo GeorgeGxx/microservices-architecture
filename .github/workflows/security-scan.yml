@@ -204,3 +204,27 @@ jobs:
         with:
           sarif_file: 'semgrep-results.sarif'
           category: 'semgrep'
+
+  # ==========================================================
+  # JOB 6: Publish Semgrep AppSec findings to the cloud dashboard
+  # Uses the organization policy configured in Semgrep AppSec Platform.
+  # ==========================================================
+  semgrep-appsec:
+    name: 📊 6. Semgrep AppSec Platform Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: returntocorp/semgrep:1.188.0
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Upload SAST findings to Semgrep AppSec Platform
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+        run: |
+          if [ -z "${SEMGREP_APP_TOKEN:-}" ]; then
+            echo "::warning::SEMGREP_APP_TOKEN is not configured; Semgrep AppSec dashboard upload was skipped."
+            exit 0
+          fi
+          semgrep ci --code
