@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
-import xml.etree.ElementTree as ET  # nosec B405: only used for XML generation, never parsing untrusted input
+import xml.etree.ElementTree as ET  # nosec B405 # nosemgrep: python.lang.security.use-defused-xml.use-defused-xml (XML generation only, no parsing)
 
 def build_drawio_xml():
     root_mxfile = ET.Element("mxfile", host="Electron", pages="20", type="device")
