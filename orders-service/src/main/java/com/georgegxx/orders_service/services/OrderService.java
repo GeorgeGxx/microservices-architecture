@@ -392,7 +392,10 @@ public class OrderService implements InitializingBean {
             if (this.inventoryCompensationTaskService != null) {
                 this.inventoryCompensationTaskService.enqueueReservationRelease(orderNumber);
             } else {
-                BaseResponse response = this.inventoryClient.releaseReservation(orderNumber);
+                BaseResponse response = callInventory(
+                        () -> this.inventoryClient.releaseReservation(orderNumber),
+                        "Failed to release inventory reservation. Service unavailable."
+                );
                 if (response == null || response.hasErrors()) {
                     String details = response != null && response.errorMessages() != null
                             ? String.join(", ", response.errorMessages())

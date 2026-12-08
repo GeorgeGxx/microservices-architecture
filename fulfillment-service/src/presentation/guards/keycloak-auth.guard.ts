@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createPublicKey, createVerify, JsonWebKey as CryptoJsonWebKey, KeyObject } from 'node:crypto';
 import type { Request } from 'express';
 
@@ -43,6 +43,7 @@ function configuredJwksUri(): string {
 
 @Injectable()
 export class KeycloakAuthGuard implements CanActivate {
+  private readonly logger = new Logger(KeycloakAuthGuard.name);
   private cachedKeys = new Map<string, KeyObject>();
   private fetchedAt = 0;
 
@@ -107,24 +108,36 @@ export class KeycloakAuthGuard implements CanActivate {
 
   private async getSigningKey(kid: string): Promise<KeyObject> {
     const now = Date.now();
-    if (now - this.fetchedAt < 5 * 60 * 1000 && this.cachedKeys.has(kid)) {
-      return this.cachedKeys.get(kid)!;
+    const cached = this.cachedKeys.get(kid);
+    if (now - this.fetchedAt < 5 * 60 * 1000 && cached) {
+      return cached;
     }
 
     const jwksUri = configuredJwksUri();
-    const resp = await fetch(jwksUri, { signal: AbortSignal.timeout(5000) });
-    if (!resp.ok) {
+    try {
+      const resp = await fetch(jwksUri, { signal: AbortSignal.timeout(5000) });
+      if (!resp.ok) {
+        throw new UnauthorizedException('Unable to reach JWKS endpoint');
+      }
+      const body = (await resp.json()) as { keys?: JwkEntry[] };
+      const next = new Map<string, KeyObject>();
+      for (const jwk of body.keys || []) {
+        if (jwk.kty === 'RSA' && jwk.kid && jwk.n && jwk.e) {
+          next.set(jwk.kid, createPublicKey({ key: jwk as unknown as CryptoJsonWebKey, format: 'jwk' }));
+        }
+      }
+      this.cachedKeys = next;
+      this.fetchedAt = now;
+    } catch (err) {
+      if (cached && now - this.fetchedAt < 24 * 60 * 60 * 1000) {
+        this.logger.warn(`JWKS refresh failed (${err instanceof Error ? err.message : String(err)}); using cached key for kid=${kid}`);
+        return cached;
+      }
+      if (err instanceof UnauthorizedException) {
+        throw err;
+      }
       throw new UnauthorizedException('Unable to reach JWKS endpoint');
     }
-    const body = (await resp.json()) as { keys?: JwkEntry[] };
-    const next = new Map<string, KeyObject>();
-    for (const jwk of body.keys || []) {
-      if (jwk.kty === 'RSA' && jwk.kid && jwk.n && jwk.e) {
-        next.set(jwk.kid, createPublicKey({ key: jwk as unknown as CryptoJsonWebKey, format: 'jwk' }));
-      }
-    }
-    this.cachedKeys = next;
-    this.fetchedAt = now;
 
     const key = this.cachedKeys.get(kid);
     if (!key) {

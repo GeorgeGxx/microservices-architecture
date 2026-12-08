@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log"
 	"math/big"
 	"net/http"
 	"os"
@@ -47,15 +48,20 @@ func newJWKSCache(jwksURI string) *jwksCache {
 
 func (c *jwksCache) getKey(kid string) (*rsa.PublicKey, error) {
 	c.mu.RLock()
-	if time.Since(c.fetchedAt) < 5*time.Minute {
-		if k, ok := c.keys[kid]; ok {
-			c.mu.RUnlock()
-			return k, nil
-		}
-	}
+	cachedKey, hasCached := c.keys[kid]
+	fresh := time.Since(c.fetchedAt) < 5*time.Minute
+	withinGrace := time.Since(c.fetchedAt) < 24*time.Hour
 	c.mu.RUnlock()
 
+	if fresh && hasCached {
+		return cachedKey, nil
+	}
+
 	if err := c.refresh(); err != nil {
+		if hasCached && withinGrace {
+			log.Printf("WARN: JWKS refresh failed (%v); serving cached signing key for kid=%s within grace window", err, kid)
+			return cachedKey, nil
+		}
 		return nil, err
 	}
 
