@@ -70,6 +70,7 @@ env:
   LLM_PROVIDER: "ollama"
   OLLAMA_BASE_URL: "http://ollama:11434"
   OLLAMA_MODEL: "llama3.1:8b"
+  LLM_REQUEST_TIMEOUT_SECONDS: "30"
   ORDERS_SERVICE_URL: "http://orders-service:8003"
   PRODUCTS_SERVICE_URL: "http://products-service:8004"
   INVENTORY_SERVICE_URL: "http://inventory-service:8001"

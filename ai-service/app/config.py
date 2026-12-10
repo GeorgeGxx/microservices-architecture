@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     OLLAMA_BASE_URL: str = Field(default="http://ollama:11434", validation_alias="OLLAMA_BASE_URL")
     OLLAMA_MODEL: str = Field(default="llama3.1:8b", validation_alias="OLLAMA_MODEL")
     OLLAMA_TEMPERATURE: float = 0.2
+    LLM_REQUEST_TIMEOUT_SECONDS: float = Field(
+    default=30.0,
+    validation_alias="LLM_REQUEST_TIMEOUT_SECONDS"
+    )
 
     # Optional Cloud fallback
     OPENAI_API_KEY: str = Field(default="", validation_alias="OPENAI_API_KEY")

@@ -502,11 +502,27 @@ async def policy_faq_node(state: EcommerceAgentState) -> Dict[str, Any]:
     try:
         llm = get_chat_model(temperature=0.1)
         response = await asyncio.wait_for(
-            llm.ainvoke([SystemMessage(content=prompt), HumanMessage(content=query)]),
-            timeout=3.5
+            llm.ainvoke([
+                SystemMessage(content=prompt),
+                HumanMessage(content=query)
+            ]),
+            timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS
         )
         reply_content = response.content
+
+    except asyncio.CancelledError:
+        logger.info("Policy FAQ execution was cancelled.")
+        raise
+
+    except TimeoutError:
+        logger.warning(
+            "Policy FAQ LLM request timed out after %.1f seconds.",
+            settings.LLM_REQUEST_TIMEOUT_SECONDS
+        )
+        reply_content = _synthesize_policy_response(retrieved_policies, query)
+
     except Exception:
+        logger.exception("Policy FAQ LLM request failed.")
         reply_content = _synthesize_policy_response(retrieved_policies, query)
 
     return {
@@ -525,7 +541,7 @@ async def general_fallback_node(state: EcommerceAgentState) -> Dict[str, Any]:
         llm = get_chat_model(temperature=0.3)
         response = await asyncio.wait_for(
             llm.ainvoke(messages),
-            timeout=3.5
+            timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS
         )
         reply_content = response.content
     except Exception:
