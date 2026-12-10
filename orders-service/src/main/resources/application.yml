@@ -194,10 +194,6 @@ sentry:
   dsn: ${SENTRY_DSN:}
   environment: ${APP_ENV:${SPRING_PROFILES_ACTIVE:development}}
   release: ${APP_RELEASE:unknown}
-  send-default-pii: false
-  max-request-body-size: none
-  traces-sample-rate: 0.0
-  metrics:
-    distribution:
-      percentiles-histogram:
-        "[http.server.requests]": true
+  max-request-body-size: small
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.0}
+  debug: ${SENTRY_DEBUG:false}
