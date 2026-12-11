@@ -180,7 +180,7 @@ jobs:
       # Novashop Storefront (Frontend)
       - name: Set up Node.js 24 for Frontend
         if: inputs.service-type == 'react' || inputs.service-type == 'frontend'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -231,7 +231,7 @@ jobs:
       # NestJS / TypeScript (Fulfillment Service)
       - name: Set up Node.js 24 for NestJS
         if: inputs.service-type == 'nestjs'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.15'
           cache: 'npm'
@@ -433,7 +433,7 @@ jobs:
 
       - name: Set up Node.js for Frontend Sonar Scanner
         if: inputs.service-type == 'react' || inputs.service-type == 'frontend'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -489,7 +489,7 @@ jobs:
 
       - name: Set up Node.js for Go Sonar Scanner
         if: inputs.service-type == 'go'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
 
@@ -528,7 +528,7 @@ jobs:
 
       - name: Set up Node.js for NestJS Sonar Scanner
         if: inputs.service-type == 'nestjs'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.15'
           cache: 'npm'
@@ -584,7 +584,7 @@ jobs:
 
       - name: Set up Node.js for Python Sonar Scanner
         if: inputs.service-type == 'python'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
 
@@ -1058,7 +1058,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js for Newman
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
 
