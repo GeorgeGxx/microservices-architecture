@@ -3366,7 +3366,7 @@ function Invoke-AiCopilotEvalWarmup {
         } -TimeoutSec 10 -ErrorAction Stop
         $evalResponse = Invoke-RestMethod -Uri "http://127.0.0.1:8010/api/evals/run" -Method Post -Headers @{
             Authorization = "Bearer $($tokenResp.access_token)"
-        } -TimeoutSec 30 -ErrorAction Stop
+        } -TimeoutSec 60 -ErrorAction Stop
         if ($evalResponse.passed -gt 0) {
             Write-Host "  [OK] AI Copilot evaluation suite completed ($($evalResponse.passed)/$($evalResponse.total_evals) passed). Traces active in Arize Phoenix." -ForegroundColor Green
         }
