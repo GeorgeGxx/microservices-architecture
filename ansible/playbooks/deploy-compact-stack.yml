@@ -183,6 +183,7 @@
         owner: ubuntu
         group: docker
         mode: '0644'
+      notify: Apply compact stack updates
 
     - name: Deploy database initialization script
       ansible.builtin.copy:
@@ -191,6 +192,7 @@
         owner: ubuntu
         group: docker
         mode: '0644'
+      notify: Apply compact stack updates
 
     - name: Deploy Vault initialization script
       ansible.builtin.copy:
@@ -199,6 +201,7 @@
         owner: ubuntu
         group: docker
         mode: '0755'
+      notify: Apply compact stack updates
 
     - name: Deploy Cosmo Router federation configuration
       ansible.builtin.copy:
@@ -207,6 +210,7 @@
         owner: ubuntu
         group: docker
         mode: '0644'
+      notify: Apply compact stack updates
 
     - name: Deploy operator-managed .env configuration
       ansible.builtin.copy:
@@ -216,6 +220,7 @@
         group: docker
         mode: '0600'
       no_log: true
+      notify: Apply compact stack updates
 
     - name: Validate the rendered Compose configuration without printing secrets
       ansible.builtin.command:
@@ -265,6 +270,9 @@
         state: started
         enabled: true
 
+    - name: Apply pending compact stack updates before healthchecks
+      ansible.builtin.meta: flush_handlers
+
     # --------------------------------------------------------------------------
     # 5. POST-DEPLOYMENT VERIFICATION GATE
     # --------------------------------------------------------------------------
@@ -287,3 +295,17 @@
     - name: Print deployment success summary
       ansible.builtin.debug:
         msg: "✅ Compact Microservices Stack deployed successfully on {{ inventory_hostname }}!"
+
+  handlers:
+    - name: Apply compact stack updates
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - up
+          - -d
+          - --remove-orphans
+      args:
+        chdir: "{{ app_dir }}"
+      become_user: ubuntu
+      changed_when: true

@@ -143,6 +143,7 @@
         owner: ubuntu
         group: docker
         mode: '0644'
+      notify: Restart Jenkins Controller
 
     - name: Create systemd service for Jenkins Controller
       ansible.builtin.copy:
@@ -167,6 +168,7 @@
 
           [Install]
           WantedBy=multi-user.target
+      notify: Restart Jenkins Controller
 
     - name: Reload systemd daemon
       ansible.builtin.systemd:
@@ -176,7 +178,10 @@
       ansible.builtin.systemd:
         name: jenkins-controller
         enabled: true
-        state: restarted
+        state: started
+
+    - name: Apply pending Jenkins Controller restarts before healthcheck
+      ansible.builtin.meta: flush_handlers
 
     - name: Wait for Jenkins Controller Web UI to become healthy
       ansible.builtin.uri:
@@ -203,3 +208,9 @@
         msg:
           - "🎉 Jenkins Controller is online at http://{{ ansible_host }}:8080"
           - "🔑 Initial Admin Password: {{ (admin_pwd_slurp.content | b64decode | trim) if admin_pwd_stat.stat.exists else 'Already initialized or custom configured' }}"
+
+  handlers:
+    - name: Restart Jenkins Controller
+      ansible.builtin.systemd:
+        name: jenkins-controller
+        state: restarted

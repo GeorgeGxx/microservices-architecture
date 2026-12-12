@@ -190,6 +190,12 @@ services:
       resources:
         limits:
           memory: 512M
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/healthcheck", "HttpHealthcheck", "http://127.0.0.1:8004/actuator/products/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
@@ -227,6 +233,12 @@ services:
       resources:
         limits:
           memory: 512M
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/healthcheck", "HttpHealthcheck", "http://127.0.0.1:8003/actuator/orders/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
@@ -264,6 +276,12 @@ services:
       resources:
         limits:
           memory: 512M
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/healthcheck", "HttpHealthcheck", "http://127.0.0.1:8001/actuator/inventory/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
@@ -297,6 +315,12 @@ services:
       resources:
         limits:
           memory: 512M
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app/healthcheck", "HttpHealthcheck", "http://127.0.0.1:8002/actuator/notifications/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
     depends_on:
       redis:
         condition: service_healthy
@@ -327,6 +351,8 @@ services:
       KAFKA_PAYMENTS_TOPIC: payments-topic
       KAFKA_FULFILLMENT_TOPIC: fulfillment-topic
       KAFKA_GROUP_ID: payments-service-group
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8181/realms/microservices-realm}
+      KEYCLOAK_JWT_URI: ${KEYCLOAK_JWT_URI:-http://keycloak:8181/realms/microservices-realm/protocol/openid-connect/certs}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       VAULT_ADDR: http://vault:8200
       ENV: production
@@ -367,6 +393,8 @@ services:
       KAFKA_FULFILLMENT_TOPIC: fulfillment-topic
       KAFKA_GROUP_ID: fulfillment-service-group
       KAFKAJS_NO_PARTITIONER_WARNING: "1"
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8181/realms/microservices-realm}
+      KEYCLOAK_JWT_URI: ${KEYCLOAK_JWT_URI:-http://keycloak:8181/realms/microservices-realm/protocol/openid-connect/certs}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       VAULT_ADDR: http://vault:8200
       NODE_ENV: production
@@ -433,7 +461,7 @@ services:
   # 5. EDGE GATEWAY (COSMO ROUTER) & FRONTEND
   # ----------------------------------------------------------------------------
   cosmo-router-config:
-    image: node:24-alpine
+    image: node:24.15-alpine
     container_name: compact-router-config
     working_dir: /work
     command: ["sh", "-ec", "npx --yes wgc@0.133.3 router compose --input /work/supergraph.yaml --out /work/execution-config.json"]

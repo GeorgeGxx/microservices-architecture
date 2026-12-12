@@ -11,7 +11,7 @@
     jenkins_user: jenkins
     jenkins_home: /home/jenkins
     jenkins_workspace: /home/jenkins/agent
-    go_version: "1.23.3"
+    go_version: "1.27.4"
     helm_version: "v4.3.1"
     trivy_version: "0.77.0"
     terraform_version: "1.16.2"

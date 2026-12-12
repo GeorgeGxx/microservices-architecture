@@ -121,10 +121,15 @@ pipeline {
                             if [ -d terraform ]; then
                               terraform fmt -check -recursive terraform
                               for tf_dir in terraform/environments/aws terraform/environments/aws-ec2-compact terraform/environments/aws-ecs-fargate; do
+                                terraform -chdir="$tf_dir" init -backend=false -input=false >/dev/null
+                                terraform -chdir="$tf_dir" validate
                                 tflint --chdir="$tf_dir" --init
                                 tflint --chdir="$tf_dir"
                               done
                             fi
+                            POSTGRES_PASSWORD=ci REDIS_PASSWORD=ci VAULT_TOKEN=ci KEYCLOAK_ADMIN_PASSWORD=ci \\
+                              docker compose -f ansible/templates/docker-compose.compact.yml config --quiet
+                            docker compose -f ansible/templates/docker-compose.jenkins-controller.yml config --quiet
                         '''
                     }
                 }

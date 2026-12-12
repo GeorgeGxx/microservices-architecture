@@ -18,6 +18,14 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
+
+  default_tags {
+    tags = {
+      Project     = var.project_name
+      Environment = var.environment
+      ManagedBy   = "Terraform"
+    }
+  }
 }
 
 # ==============================================================================
@@ -94,6 +102,8 @@ resource "aws_nat_gateway" "nat" {
   allocation_id = aws_eip.nat.id
   subnet_id     = aws_subnet.public[0].id
   tags          = { Name = "${var.project_name}-nat" }
+
+  depends_on = [aws_internet_gateway.igw]
 }
 
 resource "aws_route_table" "private" {
@@ -398,11 +408,17 @@ resource "aws_ecs_task_definition" "cosmo_router" {
 }
 
 resource "aws_ecs_service" "cosmo_router" {
-  name            = "cosmo-router"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.cosmo_router.arn
-  desired_count   = 1
-  launch_type     = "FARGATE"
+  name                              = "cosmo-router"
+  cluster                           = aws_ecs_cluster.main.id
+  task_definition                   = aws_ecs_task_definition.cosmo_router.arn
+  desired_count                     = 1
+  launch_type                       = "FARGATE"
+  health_check_grace_period_seconds = 60
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
@@ -457,11 +473,17 @@ resource "aws_ecs_task_definition" "frontend" {
 }
 
 resource "aws_ecs_service" "frontend" {
-  name            = "frontend"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.frontend.arn
-  desired_count   = 1
-  launch_type     = "FARGATE"
+  name                              = "frontend"
+  cluster                           = aws_ecs_cluster.main.id
+  task_definition                   = aws_ecs_task_definition.frontend.arn
+  desired_count                     = 1
+  launch_type                       = "FARGATE"
+  health_check_grace_period_seconds = 60
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
