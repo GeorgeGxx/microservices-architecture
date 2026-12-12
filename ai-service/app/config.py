@@ -16,8 +16,8 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = Field(default="llama3.1:8b", validation_alias="OLLAMA_MODEL")
     OLLAMA_TEMPERATURE: float = 0.2
     LLM_REQUEST_TIMEOUT_SECONDS: float = Field(
-    default=30.0,
-    validation_alias="LLM_REQUEST_TIMEOUT_SECONDS"
+        default=30.0,
+        validation_alias="LLM_REQUEST_TIMEOUT_SECONDS"
     )
 
     # Optional Cloud fallback

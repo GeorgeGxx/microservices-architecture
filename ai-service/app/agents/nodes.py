@@ -521,8 +521,11 @@ async def policy_faq_node(state: EcommerceAgentState) -> Dict[str, Any]:
         )
         reply_content = _synthesize_policy_response(retrieved_policies, query)
 
-    except Exception:
-        logger.exception("Policy FAQ LLM request failed.")
+    except Exception as exc:
+        logger.warning(
+            "Policy FAQ LLM request failed (%s); using synthesized policy fallback.",
+            type(exc).__name__
+        )
         reply_content = _synthesize_policy_response(retrieved_policies, query)
 
     return {
@@ -544,26 +547,42 @@ async def general_fallback_node(state: EcommerceAgentState) -> Dict[str, Any]:
             timeout=settings.LLM_REQUEST_TIMEOUT_SECONDS
         )
         reply_content = response.content
-    except Exception:
-        if user_role == "admin":
-            reply_content = (
-                f"🛡️ **AuraCommerce Admin Copilot (Operator: `{username}`)**\n\n"
-                "I can look up catalog products and inventory, track a specific order or shipment, and answer store policy questions. "
-                "Demand forecasts are available in Admin Console → Demand Forecast · 7 Days. "
-                "This chat does not query live platform health, telemetry, or a pending refund queue."
-            )
-        else:
-            reply_content = (
-                "Hello! I am your **AuraCommerce Shopping Copilot**.\n\n"
-                "How can I assist you today?\n"
-                "- 📦 **Order & Shipment Tracking**: Inquire about any order ID, UUID, or carrier tracking number.\n"
-                "- 🔍 **Product Recommendations**: Ask for laptops, accessories, monitors, or deals.\n"
-                "- 🛡️ **Return & Warranty**: Check our 30-day return policies and warranty guarantees.\n"
-                "- 💰 **Refund Processing**: Request instant refunds or supervisor authorization."
-            )
+    except asyncio.CancelledError:
+        logger.info("General fallback execution was cancelled.")
+        raise
+    except TimeoutError:
+        logger.warning(
+            "General fallback LLM request timed out after %.1f seconds.",
+            settings.LLM_REQUEST_TIMEOUT_SECONDS
+        )
+        reply_content = _build_general_fallback_reply(user_role, username)
+    except Exception as exc:
+        logger.warning(
+            "General fallback LLM request failed (%s); using static fallback.",
+            type(exc).__name__
+        )
+        reply_content = _build_general_fallback_reply(user_role, username)
 
     return {
         "messages": [AIMessage(content=reply_content)],
         "current_agent": "general_assistant",
         "final_output": reply_content
     }
+
+
+def _build_general_fallback_reply(user_role: str, username: str) -> str:
+    if user_role == "admin":
+        return (
+            f"🛡️ **AuraCommerce Admin Copilot (Operator: `{username}`)**\n\n"
+            "I can look up catalog products and inventory, track a specific order or shipment, and answer store policy questions. "
+            "Demand forecasts are available in Admin Console → Demand Forecast · 7 Days. "
+            "This chat does not query live platform health, telemetry, or a pending refund queue."
+        )
+    return (
+        "Hello! I am your **AuraCommerce Shopping Copilot**.\n\n"
+        "How can I assist you today?\n"
+        "- 📦 **Order & Shipment Tracking**: Inquire about any order ID, UUID, or carrier tracking number.\n"
+        "- 🔍 **Product Recommendations**: Ask for laptops, accessories, monitors, or deals.\n"
+        "- 🛡️ **Return & Warranty**: Check our 30-day return policies and warranty guarantees.\n"
+        "- 💰 **Refund Processing**: Request instant refunds or supervisor authorization."
+    )
