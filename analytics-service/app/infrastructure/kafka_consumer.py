@@ -4,6 +4,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+import sentry_sdk
 from aiokafka import AIOKafkaConsumer
 from app.config import settings
 from app.infrastructure.database import AsyncSessionLocal
@@ -95,8 +96,9 @@ class AnalyticsKafkaConsumer:
                     )
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as exc:
             logger.exception("Error in Kafka consume loop")
+            sentry_sdk.capture_exception(exc)
 
     @staticmethod
     def _is_completed_payment(topic: str, payment: PaymentEventContract) -> bool:

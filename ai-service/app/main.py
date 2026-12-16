@@ -4,6 +4,7 @@ import os
 import re
 from contextlib import asynccontextmanager
 from typing import Optional, Dict, Any, Set, Annotated
+import sentry_sdk
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -230,6 +231,7 @@ async def chat_endpoint(
         )
     except Exception as e:
         logger.exception("Agent workflow error: %s", e)
+        sentry_sdk.capture_exception(e)
         raise HTTPException(status_code=500, detail="Agent workflow error. Check server logs for details.") from e
 
 

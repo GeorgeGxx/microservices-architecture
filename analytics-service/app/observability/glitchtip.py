@@ -1,7 +1,9 @@
+import asyncio
 import os
 
 import sentry_sdk
 from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 
 def _sanitize_event(event: dict, _hint: dict) -> dict:
@@ -29,7 +31,11 @@ sentry_sdk.init(
     send_default_pii=False,
     max_breadcrumbs=0,
     traces_sample_rate=0.0,
-    integrations=[FastApiIntegration()],
+    integrations=[
+        FastApiIntegration(),
+        LoggingIntegration(level=None, event_level=None),
+    ],
+    ignore_errors=[asyncio.CancelledError],
     before_send=_sanitize_event,
     before_breadcrumb=lambda _breadcrumb, _hint: None,
 )

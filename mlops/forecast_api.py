@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -17,6 +18,7 @@ import mlflow.sklearn
 import pandas as pd
 import sentry_sdk
 from sentry_sdk.integrations.fastapi import FastApiIntegration
+from sentry_sdk.integrations.logging import LoggingIntegration
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse
@@ -73,7 +75,11 @@ sentry_sdk.init(
     send_default_pii=False,
     max_breadcrumbs=0,
     traces_sample_rate=0.0,
-    integrations=[FastApiIntegration()],
+    integrations=[
+        FastApiIntegration(),
+        LoggingIntegration(level=None, event_level=None),
+    ],
+    ignore_errors=[asyncio.CancelledError],
     before_send=_sanitize_sentry_event,
     before_breadcrumb=lambda _breadcrumb, _hint: None,
 )
