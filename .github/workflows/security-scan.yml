@@ -65,7 +65,21 @@ jobs:
           cache: maven
 
       - name: Resolve Maven dependencies before Trivy analysis
-        run: mvn -B -ntp -DskipTests org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve
+        run: |
+          for attempt in 1 2 3; do
+            if mvn -B -ntp -DskipTests \
+              -Daether.connector.http.retryHandler.count=5 \
+              -Dmaven.wagon.http.retryHandler.count=5 \
+              org.apache.maven.plugins:maven-dependency-plugin:3.11.0:resolve; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 15))
+              echo "::warning::Maven dependency resolution failed (attempt ${attempt}/3); retrying in ${delay}s..."
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Run Trivy Vulnerability Scanner (SARIF output)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
