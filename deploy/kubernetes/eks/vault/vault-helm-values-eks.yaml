@@ -18,7 +18,7 @@ server:
     create: true
     name: "vault-server"
     annotations:
-      eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/VaultEKSAutoUnsealRole"
+      eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/VaultEKSAutoUnsealRole"
 
   # High-Availability (HA) Raft Integrated Storage
   ha:

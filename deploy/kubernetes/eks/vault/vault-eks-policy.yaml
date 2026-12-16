@@ -1,61 +1,87 @@
 # ==============================================================================
 # AWS EKS Vault ServiceAccounts, IRSA & Kubernetes Auth Config
+# Replace <ACCOUNT_ID> with your AWS account ID before applying to EKS.
 # ==============================================================================
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: products-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/ProductsServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/ProductsServiceEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: orders-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/OrdersServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/OrdersServiceEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: inventory-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/InventoryServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/InventoryServiceEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
+metadata:
+  name: notification-service
+  namespace: production
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/NotificationServiceEKSRole"
+---
+apiVersion: v1
+kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: cosmo-router
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/CosmoRouterEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/CosmoRouterEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: payments-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/PaymentsServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/PaymentsServiceEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: fulfillment-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/FulfillmentServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/FulfillmentServiceEKSRole"
 ---
 apiVersion: v1
 kind: ServiceAccount
+automountServiceAccountToken: false
 metadata:
   name: analytics-service
-  namespace: prod
+  namespace: production
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/AnalyticsServiceEKSRole"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/AnalyticsServiceEKSRole"
+---
+apiVersion: v1
+kind: ServiceAccount
+automountServiceAccountToken: false
+metadata:
+  name: ai-service
+  namespace: production
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::<ACCOUNT_ID>:role/AiServiceEKSRole"
 ---
 # Documentation ConfigMap for Vault EKS setup commands
 apiVersion: v1
@@ -66,14 +92,18 @@ metadata:
 data:
   setup-vault-eks.sh: |
     #!/bin/sh
+    set -eu
     # 1. Enable Kubernetes Auth in Vault EKS
     vault auth enable kubernetes
     vault write auth/kubernetes/config \
       kubernetes_host="https://kubernetes.default.svc:443"
 
-    # 2. Map EKS roles to policies
-    vault write auth/kubernetes/role/products-service-role \
-      bound_service_account_names="products-service" \
-      bound_service_account_namespaces="staging,prod" \
-      policies="products-policy" \
-      ttl=1h
+    # 2. Map EKS ServiceAccounts to least-privilege Vault policies
+    for svc in products-service orders-service inventory-service notification-service payments-service fulfillment-service analytics-service ai-service cosmo-router; do
+      policy="${svc%-service}-policy"
+      vault write "auth/kubernetes/role/${svc}-role" \
+        bound_service_account_names="${svc}" \
+        bound_service_account_namespaces="dev,staging,production" \
+        policies="${policy}" \
+        ttl=1h
+    done
