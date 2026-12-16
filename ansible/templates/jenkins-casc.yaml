@@ -1,0 +1,49 @@
+# ==============================================================================
+# Jenkins Configuration as Code (JCasC) - Least-Privilege RBAC Baseline
+# Requires plugins: configuration-as-code, role-strategy
+# Passwords are injected via environment variables (never hardcoded).
+# ==============================================================================
+jenkins:
+  numExecutors: 0
+  mode: EXCLUSIVE
+  remotingSecurity:
+    enabled: true
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "jenkins-admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+        - id: "devops-operator"
+          password: "${JENKINS_DEVOPS_PASSWORD}"
+        - id: "ci-viewer"
+          password: "${JENKINS_VIEWER_PASSWORD}"
+  authorizationStrategy:
+    roleBased:
+      roles:
+        global:
+          - name: "admin"
+            description: "Platform administrators"
+            permissions:
+              - "Overall/Administer"
+            entries:
+              - user: "jenkins-admin"
+          - name: "devops-operator"
+            description: "Build, cancel, and inspect pipelines without system admin privileges"
+            permissions:
+              - "Overall/Read"
+              - "Job/Build"
+              - "Job/Cancel"
+              - "Job/Read"
+              - "Job/Workspace"
+              - "View/Read"
+            entries:
+              - user: "devops-operator"
+          - name: "read-only"
+            description: "Read-only pipeline & artifact visibility"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+              - "View/Read"
+            entries:
+              - user: "ci-viewer"

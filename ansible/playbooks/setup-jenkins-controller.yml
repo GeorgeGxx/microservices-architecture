@@ -145,6 +145,15 @@
         mode: '0644'
       notify: Restart Jenkins Controller
 
+    - name: Deploy Jenkins JCasC RBAC baseline configuration
+      ansible.builtin.copy:
+        src: ../templates/jenkins-casc.yaml
+        dest: "{{ jenkins_dir }}/jenkins-casc.yaml"
+        owner: "1000"
+        group: "1000"
+        mode: '0644'
+      notify: Restart Jenkins Controller
+
     - name: Create systemd service for Jenkins Controller
       ansible.builtin.copy:
         dest: /etc/systemd/system/jenkins-controller.service
