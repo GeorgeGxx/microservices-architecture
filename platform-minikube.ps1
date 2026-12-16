@@ -2858,7 +2858,7 @@ function Show-LocalPlatformUrls {
     Write-Host "│ 🧪 MLflow Tracking UI        │ http://localhost:5000                      │ Local tunnel   │" -ForegroundColor White
     Write-Host "│ 🔒 HashiCorp Vault UI        │ http://localhost:8200                      │ root           │" -ForegroundColor White
     Write-Host "│ 🧭 Kiali Mesh Console        │ http://localhost:20001/kiali/              │ Anonymous      │" -ForegroundColor White
-    Write-Host "│ 🐙 ArgoCD 3.6.1 GitOps       │ http://localhost:8088                      │ admin / admin  │" -ForegroundColor White
+    Write-Host "│ 🐙 ArgoCD 3.6.6 GitOps       │ http://localhost:8088                      │ admin / admin  │" -ForegroundColor White
     Write-Host "│ 🏛️ Backstage IDP Portal      │ http://localhost:7007                      │ Keycloak SSO   │" -ForegroundColor White
     Write-Host "│ 📊 Grafana Observability     │ http://localhost:3000                      │ admin / admin  │" -ForegroundColor White
     Write-Host "│ 👁️ Arize Phoenix (LLM)       │ http://localhost:6006                      │ Open           │" -ForegroundColor White

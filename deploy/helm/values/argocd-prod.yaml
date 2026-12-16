@@ -1,13 +1,13 @@
 # ==============================================================================
-# Argo CD 3.6.1 — Production AWS EKS GitOps Control-Plane Helm Values Profile
-# Chart: argo/argo-cd 10.14.0 (appVersion: v3.6.1)
+# Argo CD 3.6.6 — Production AWS EKS GitOps Control-Plane Helm Values Profile
+# Chart: argo/argo-cd 10.20.12 (appVersion: v3.6.6)
 # ==============================================================================
 fullnameOverride: argocd
 
 global:
   image:
     repository: quay.io/argoproj/argocd
-    tag: "v3.6.1"
+    tag: "v3.6.6"
   securityContext:
     runAsNonRoot: true
     seccompProfile:

@@ -60,20 +60,20 @@ data:
     const CATALOG_DATA = {
       platform: {
         title: 'Enterprise AWS Internal Developer Portal',
-        version: 'Backstage v1.56.3 • Argo CD v3.6.1 (Chart 10.14.0)',
+        version: 'Backstage v1.56.3 • Argo CD v3.6.6 (Chart 10.20.12)',
         keycloakRealm: 'microservices-realm',
         releasePolicy: 'Immutable SemVer Only (Max 2 Docker Hub versions: Active N + Rollback N-1)'
       },
       groups: [
         { name: 'group:platform-admins', displayName: 'Platform Engineering & Cloud Admins', email: 'platform-admins@georgegxx.dev', description: 'Platform Engineering, AWS cloud infrastructure, IAM, and Zero-Trust Security Administrators (Keycloak OIDC group)' },
-        { name: 'group:devops-engineers', displayName: 'DevSecOps & SRE Team', email: 'devops@georgegxx.dev', description: 'DevSecOps pipelines, GitOps (Argo CD 3.6.1), LGTM Observability, Kiali Service Mesh, and OpenCost FinOps Team' },
+        { name: 'group:devops-engineers', displayName: 'DevSecOps & SRE Team', email: 'devops@georgegxx.dev', description: 'DevSecOps pipelines, GitOps (Argo CD 3.6.6), LGTM Observability, Kiali Service Mesh, and OpenCost FinOps Team' },
         { name: 'group:developers', displayName: 'Application Engineering', email: 'developers@georgegxx.dev', description: 'Application Engineering Teams across Commerce, Fulfillment Logistics, Analytics, and MLOps' }
       ],
       domains: [
         { name: 'commerce', owner: 'group:developers', description: 'Core e-commerce customer experience, product catalog, distributed order saga orchestration, and idempotent payment processing', systems: ['novashop-commerce-system'] },
         { name: 'fulfillment-logistics', owner: 'group:developers', description: 'TTL-bounded inventory reservation, warehouse fulfillment state machine, carrier tracking, and real-time SSE customer notifications', systems: ['supply-chain-fulfillment-system'] },
         { name: 'data-mlops', owner: 'group:developers', description: 'Real-time Kafka commercial telemetry analytics, SKU demand forecasting inference, and automated PySpark 4.0 / MLflow 3.11.1 model training', systems: ['intelligence-mlops-system'] },
-        { name: 'platform-engineering', owner: 'group:platform-admins', description: 'AWS EKS target data planes (deployment gated), Federated GraphQL Gateway, Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability', systems: ['aws-platform-system'] }
+        { name: 'platform-engineering', owner: 'group:platform-admins', description: 'AWS EKS target data planes (deployment gated), Federated GraphQL Gateway, Argo CD 3.6.6 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability', systems: ['aws-platform-system'] }
       ],
       components: [
         {
@@ -491,7 +491,7 @@ data:
         { name: 'redis-distributed-cache', title: 'Redis 8 Distributed Cache & Rate-Limiter Store', type: 'cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'Redis 8.8.1-alpine / AWS ElastiCache target', description: 'Low-latency in-memory store backing product catalog caching (products-service) and distributed rate limiting.' },
         { name: 'keycloak-identity-provider', title: 'Keycloak 26.6.1 Enterprise OIDC Identity Provider', type: 'identity-provider', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'Keycloak 26.6.1 (Realm: microservices-realm • RS256 JWKS)', description: 'Centralized OAuth2 / OIDC PKCE identity provider issuing JWTs for Novashop storefront, Cosmo Router @authenticated guards, Argo CD SSO, Grafana SSO, and Backstage IDP RBAC.' },
         { name: 'hashicorp-vault-kms', title: 'HashiCorp Vault 1.21.4 & AWS KMS target secret store', type: 'secret-manager', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'HashiCorp Vault 1.21.4 + External Secrets / AWS KMS target', description: 'Dynamic secret engine, PKI certificate authority for Istio Ambient mTLS, and zero-trust secret injection.' },
-        { name: 'argocd-gitops-control-plane', title: 'Argo CD 3.6.1 GitOps Control Plane (Helm Chart 10.14.0)', type: 'gitops-controller', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Argo CD v3.6.1 • Helm 4.3.1 • KEDA • Rollout Health Gates', description: 'Declarative GitOps delivery target for Minikube and AWS EKS; cloud synchronization is gated and live deployment is not verified.' },
+        { name: 'argocd-gitops-control-plane', title: 'Argo CD 3.6.6 GitOps Control Plane (Helm Chart 10.20.12)', type: 'gitops-controller', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Argo CD v3.6.6 • Helm 4.3.1 • KEDA • Rollout Health Gates', description: 'Declarative GitOps delivery target for Minikube and AWS EKS; cloud synchronization is gated and live deployment is not verified.' },
         { name: 'lgtm-observability-stack', title: 'LGTM Observability, Kiali Mesh & OpenCost FinOps Stack', type: 'observability-platform', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Prometheus 89.2.2 • Grafana • Loki • Tempo 3.0.5 • Alloy • Kiali • OpenCost', description: 'Full-stack OpenTelemetry trace correlation, log aggregation, Prometheus SLO alerting, Istio Ambient mTLS topology, and FinOps cost allocation.' },
         { name: 'glitchtip-storage', title: 'GlitchTip PostgreSQL & Valkey Storage', type: 'database-cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18 • Valkey 8', description: 'Dedicated GlitchTip issue, project, and task/cache storage. Application event data remains separate from the LGTM metrics, logs, and traces stores.' }
       ],
@@ -514,7 +514,7 @@ data:
         { name: 'Analytics Service OpenAPI UI', url: 'http://localhost:8087/docs', category: 'Microservice API', namespace: 'dev', auth: 'Open', status: 'Active' },
         { name: 'Demand Forecast OpenAPI UI', url: 'http://localhost:8005/docs', category: 'MLOps API', namespace: 'dev', auth: 'Open', status: 'Active' },
         { name: 'MLflow 3.11.1 Tracking & Registry UI', url: 'http://localhost:5000', category: 'MLOps', namespace: 'dev', auth: 'Local Tunnel', status: 'Active' },
-        { name: 'Argo CD v3.6.1 GitOps Console', url: 'http://localhost:8088', category: 'GitOps', namespace: 'argocd', auth: 'admin / admin', status: 'Active' },
+        { name: 'Argo CD v3.6.6 GitOps Console', url: 'http://localhost:8088', category: 'GitOps', namespace: 'argocd', auth: 'admin / admin', status: 'Active' },
         { name: 'Backstage IDP Portal & Catalog API', url: 'http://localhost:7007/api/catalog/entities', category: 'IDP API', namespace: 'dev', auth: 'Keycloak SSO / Open', status: 'Active' },
         { name: 'Keycloak 26.6.1 IAM Console', url: 'http://localhost:8181', category: 'Security / IAM', namespace: 'auth', auth: 'admin / admin', status: 'Active' },
         { name: 'HashiCorp Vault 1.21.4 UI', url: 'http://localhost:8200', category: 'Secrets / KMS', namespace: 'vault', auth: 'Token: root', status: 'Active' },
@@ -1052,7 +1052,7 @@ data:
         <button class="nav-btn" onclick="showTab('portals', this)">🌐 Platform Ecosystem Links</button>
         <div class="sidebar-footer">
           <strong id="sidebarHealthSummary">● Probing Cluster Services...</strong>
-          Connected to Minikube K8s ('dev' ns) • Argo CD v3.6.1 & Keycloak OIDC
+          Connected to Minikube K8s ('dev' ns) • Argo CD v3.6.6 & Keycloak OIDC
         </div>
       </aside>
       <main>

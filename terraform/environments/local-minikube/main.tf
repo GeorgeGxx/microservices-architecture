@@ -73,7 +73,7 @@ resource "helm_release" "gatekeeper" {
 }
 
 # ==============================================================================
-# 3. ArgoCD (GitOps Engine — v3.6.1 / Helm Chart 10.14.0)
+# 3. ArgoCD (GitOps Engine — v3.6.6 / Helm Chart 10.20.12)
 # ==============================================================================
 resource "helm_release" "argocd" {
   depends_on = [kubernetes_namespace.namespaces]
@@ -81,7 +81,7 @@ resource "helm_release" "argocd" {
   name       = "argocd"
   repository = "https://argoproj.github.io/argo-helm"
   chart      = "argo-cd"
-  version    = "10.14.0"
+  version    = "10.20.12"
   namespace  = "argocd"
   timeout    = 600
 

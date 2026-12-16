@@ -116,14 +116,14 @@ jobs:
           done
           conftest test deploy/kubernetes/common/bcdr/database-backup-cronjob.yaml --policy devsecops/policies/conftest
           conftest test deploy/kubernetes/minikube/infra/backstage.yaml --policy devsecops/policies/conftest
-      - name: Validate Argo CD 3.6.1 Helm values rendering (Chart 10.14.0)
+      - name: Validate Argo CD 3.6.6 Helm values rendering (Chart 10.20.12)
         shell: bash
         run: |
           set -euo pipefail
           helm repo add argo https://argoproj.github.io/argo-helm
           helm repo update argo
-          helm template argocd argo/argo-cd --version 10.14.0 -n argocd -f deploy/helm/values/argocd-minikube.yaml > /dev/null
-          helm template argocd argo/argo-cd --version 10.14.0 -n argocd -f deploy/helm/values/argocd-prod.yaml > /dev/null
+          helm template argocd argo/argo-cd --version 10.20.12 -n argocd -f deploy/helm/values/argocd-minikube.yaml > /dev/null
+          helm template argocd argo/argo-cd --version 10.20.12 -n argocd -f deploy/helm/values/argocd-prod.yaml > /dev/null
 
   local-config-and-tests:
     name: Compose config, Python checks and observability assets
