@@ -24,6 +24,7 @@ module "eks" {
   node_desired_size   = local.cfg.node_desired_size
   node_min_size       = local.cfg.node_min_size
   node_max_size       = local.cfg.node_max_size
+  ci_cd_role_arns     = [module.github_actions_oidc.role_arn]
   tags                = local.tags
 }
 
@@ -43,6 +44,7 @@ module "eks_dp2" {
   node_desired_size   = local.cfg.node_desired_size
   node_min_size       = local.cfg.node_min_size
   node_max_size       = local.cfg.node_max_size
+  ci_cd_role_arns     = [module.github_actions_oidc.role_arn]
   tags                = merge(local.tags, { DataPlane = "2" })
 }
 
@@ -85,6 +87,101 @@ module "nlb" {
   tags              = local.tags
 }
 
+data "aws_iam_policy_document" "aws_lb_controller" {
+  statement {
+    sid    = "LoadBalancerReadOnly"
+    effect = "Allow"
+    actions = [
+      "acm:DescribeCertificate",
+      "acm:ListCertificates",
+      "ec2:DescribeAccountAttributes",
+      "ec2:DescribeAddresses",
+      "ec2:DescribeAvailabilityZones",
+      "ec2:DescribeCoipPools",
+      "ec2:DescribeInstances",
+      "ec2:DescribeInternetGateways",
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DescribeSecurityGroups",
+      "ec2:DescribeSubnets",
+      "ec2:DescribeTags",
+      "ec2:DescribeVpcPeeringConnections",
+      "ec2:DescribeVpcs",
+      "elasticloadbalancing:DescribeListenerCertificates",
+      "elasticloadbalancing:DescribeListeners",
+      "elasticloadbalancing:DescribeLoadBalancerAttributes",
+      "elasticloadbalancing:DescribeLoadBalancers",
+      "elasticloadbalancing:DescribeRules",
+      "elasticloadbalancing:DescribeSSLPolicies",
+      "elasticloadbalancing:DescribeTags",
+      "elasticloadbalancing:DescribeTargetGroupAttributes",
+      "elasticloadbalancing:DescribeTargetGroups",
+      "elasticloadbalancing:DescribeTargetHealth",
+      "shield:GetSubscriptionState",
+      "wafv2:GetWebACL",
+      "wafv2:GetWebACLForResource",
+      "wafv2:ListResourcesForWebACL"
+    ]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "LoadBalancerServiceLinkedRole"
+    effect = "Allow"
+    actions = [
+      "iam:CreateServiceLinkedRole"
+    ]
+    resources = ["arn:aws:iam::*:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["elasticloadbalancing.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid    = "LoadBalancerProvisionAndManage"
+    effect = "Allow"
+    actions = [
+      "ec2:AuthorizeSecurityGroupIngress",
+      "ec2:CreateSecurityGroup",
+      "ec2:CreateTags",
+      "ec2:DeleteSecurityGroup",
+      "ec2:DeleteTags",
+      "ec2:RevokeSecurityGroupIngress",
+      "elasticloadbalancing:AddListenerCertificates",
+      "elasticloadbalancing:AddTags",
+      "elasticloadbalancing:CreateListener",
+      "elasticloadbalancing:CreateLoadBalancer",
+      "elasticloadbalancing:CreateRule",
+      "elasticloadbalancing:CreateTargetGroup",
+      "elasticloadbalancing:DeleteListener",
+      "elasticloadbalancing:DeleteLoadBalancer",
+      "elasticloadbalancing:DeleteRule",
+      "elasticloadbalancing:DeleteTargetGroup",
+      "elasticloadbalancing:DeregisterTargets",
+      "elasticloadbalancing:ModifyListener",
+      "elasticloadbalancing:ModifyLoadBalancerAttributes",
+      "elasticloadbalancing:ModifyRule",
+      "elasticloadbalancing:ModifyTargetGroup",
+      "elasticloadbalancing:ModifyTargetGroupAttributes",
+      "elasticloadbalancing:RegisterTargets",
+      "elasticloadbalancing:RemoveListenerCertificates",
+      "elasticloadbalancing:RemoveTags",
+      "elasticloadbalancing:SetIpAddressType",
+      "elasticloadbalancing:SetSecurityGroups",
+      "elasticloadbalancing:SetSubnets"
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_policy" "aws_lb_controller" {
+  name        = "${local.name}-${local.env}-lb-controller-policy"
+  description = "Least-privilege IAM policy for AWS Load Balancer Controller"
+  policy      = data.aws_iam_policy_document.aws_lb_controller.json
+  tags        = local.tags
+}
+
 module "irsa_lb_controller" {
   source = "../../modules/aws/iam-irsa"
 
@@ -93,7 +190,7 @@ module "irsa_lb_controller" {
   oidc_issuer_url      = module.eks.oidc_issuer_url
   namespace            = "kube-system"
   service_account_name = "aws-load-balancer-controller"
-  policy_arns          = ["arn:aws:iam::aws:policy/ElasticLoadBalancingFullAccess"]
+  policy_arns          = [aws_iam_policy.aws_lb_controller.arn]
   tags                 = local.tags
 }
 
@@ -106,7 +203,7 @@ module "irsa_lb_controller_dp2" {
   oidc_issuer_url      = module.eks_dp2[0].oidc_issuer_url
   namespace            = "kube-system"
   service_account_name = "aws-load-balancer-controller"
-  policy_arns          = ["arn:aws:iam::aws:policy/ElasticLoadBalancingFullAccess"]
+  policy_arns          = [aws_iam_policy.aws_lb_controller.arn]
   tags                 = merge(local.tags, { DataPlane = "2" })
 }
 

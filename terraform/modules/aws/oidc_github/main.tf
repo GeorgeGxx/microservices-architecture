@@ -37,10 +37,18 @@ locals {
 
   target_branches = lookup(local.env_branch_map, var.environment, ["refs/heads/develop", "refs/heads/staging", "refs/heads/master"])
 
+  env_github_name_map = {
+    dev     = ["dev"]
+    staging = ["staging"]
+    prod    = ["production"]
+  }
+
+  target_github_envs = lookup(local.env_github_name_map, var.environment, [var.environment])
+
   default_allowed_subjects = flatten([
     for repo in local.repo_variants : concat(
       [for ref in local.target_branches : "repo:${repo}:ref:${ref}"],
-      ["repo:${repo}:environment:${var.environment}"]
+      [for gh_env in local.target_github_envs : "repo:${repo}:environment:${gh_env}"]
     )
   ])
 
@@ -100,6 +108,12 @@ resource "aws_iam_policy" "eks_describe_access" {
         Resource = "*"
       }
     ]
+  })
+
+  tags = merge(var.tags, {
+    Name        = "${var.environment}-github-actions-eks-policy"
+    Environment = var.environment
+    ManagedBy   = "Terraform"
   })
 }
 

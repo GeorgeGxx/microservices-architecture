@@ -92,6 +92,11 @@ resource "aws_eks_cluster" "this" {
     public_access_cidrs     = var.public_access_cidrs
   }
 
+  access_config {
+    authentication_mode                         = "API_AND_CONFIG_MAP"
+    bootstrap_cluster_creator_admin_permissions = true
+  }
+
   encryption_config {
     provider {
       key_arn = var.kms_key_arn != null ? var.kms_key_arn : aws_kms_key.eks[0].arn
@@ -182,5 +187,31 @@ resource "aws_eks_node_group" "default" {
 
   lifecycle {
     ignore_changes = [scaling_config[0].desired_size]
+  }
+}
+
+# ---------------------------------------------------------------------------
+# EKS Access Entries (Least-Privilege CI/CD Namespace RBAC)
+# ---------------------------------------------------------------------------
+resource "aws_eks_access_entry" "ci_cd" {
+  for_each = toset(var.ci_cd_role_arns)
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = each.value
+  type          = "STANDARD"
+
+  tags = local.common_tags
+}
+
+resource "aws_eks_access_policy_association" "ci_cd" {
+  for_each = toset(var.ci_cd_role_arns)
+
+  cluster_name  = aws_eks_cluster.this.name
+  principal_arn = aws_eks_access_entry.ci_cd[each.key].principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSAdminPolicy"
+
+  access_scope {
+    type       = "namespace"
+    namespaces = var.ci_cd_namespaces
   }
 }

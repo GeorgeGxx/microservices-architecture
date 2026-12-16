@@ -72,3 +72,15 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "ci_cd_role_arns" {
+  description = "IAM role ARNs (e.g. GitHub Actions OIDC or Jenkins runners) granted namespace-scoped EKS RBAC access via Access Entries."
+  type        = list(string)
+  default     = []
+}
+
+variable "ci_cd_namespaces" {
+  description = "Kubernetes namespaces accessible to ci_cd_role_arns."
+  type        = list(string)
+  default     = ["dev", "staging", "production"]
+}
