@@ -3069,24 +3069,18 @@ function Stop-LocalTunnelSupervisor {
 function Invoke-MinikubeMlopsDeployment {
     param([switch]$StartMlflowPortForward = $false, [string]$ImageTag = "1.2.0")
 
-    $mlopsDir = Join-Path $root "mlops"
     $minikubeValuesFile = Join-Path $root "deploy\helm\values\values-minikube.yaml"
     $imageBuilds = @(
-        @{ Name = "MLflow"; Image = "georgegxx/mlflow:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "PySpark"; Image = "georgegxx/mlops-training:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile.training"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "Forecast API"; Image = "georgegxx/demand-forecast:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile.forecast"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "Frontend"; Image = "georgegxx/frontend:$ImageTag"; Context = (Join-Path $root "frontend"); Dockerfile = "Dockerfile"; ExcludedDirectories = @("node_modules", "dist", ".git", ".vscode"); ExcludedFiles = @(".editorconfig", "npm-debug.log") }
+        @{ Name = "MLflow"; Image = "georgegxx/mlflow:$ImageTag" },
+        @{ Name = "PySpark"; Image = "georgegxx/mlops-training:$ImageTag" },
+        @{ Name = "Forecast API"; Image = "georgegxx/demand-forecast:$ImageTag" },
+        @{ Name = "Frontend"; Image = "georgegxx/frontend:$ImageTag" }
     )
 
     foreach ($requiredFile in @(
-        (Join-Path $mlopsDir "Dockerfile"),
-        (Join-Path $mlopsDir "Dockerfile.training"),
-        (Join-Path $mlopsDir "Dockerfile.forecast"),
-        (Join-Path $root "frontend\Dockerfile"),
         (Join-Path $umbrellaDir "templates\mlops.yaml"),
         (Join-Path $umbrellaDir "templates\rbac.yaml"),
-        $minikubeValuesFile,
-        (Join-Path $mlopsDir "train_demand_model.py")
+        $minikubeValuesFile
     )) {
         if (-not (Test-Path -LiteralPath $requiredFile -PathType Leaf)) {
             throw "Required Minikube MLOps deployment file is missing: $requiredFile"
@@ -3096,109 +3090,46 @@ function Invoke-MinikubeMlopsDeployment {
         throw "The Minikube namespace 'dev' is not created. Run '.\platform-minikube.ps1 up' before '.\platform-minikube.ps1 mlops'."
     }
 
-    if (-not $env:LOCALAPPDATA) {
-        throw "LOCALAPPDATA is not set; cannot store the Minikube image build cache."
-    }
-    $imageCacheRoot = Join-Path $env:LOCALAPPDATA "microservices-architecture\minikube-image-cache"
-    New-Item -ItemType Directory -Path $imageCacheRoot -Force | Out-Null
-
     $clusterImagesJson = & minikube image ls --format=json 2>$null
     if ($LASTEXITCODE -ne 0) {
         throw "Could not list images in the active Minikube cluster."
     }
     $clusterImages = @($clusterImagesJson | ConvertFrom-Json)
-    $rebuiltImages = [System.Collections.Generic.List[string]]::new()
+    $pulledImages = [System.Collections.Generic.List[string]]::new()
     $loadedImages = [System.Collections.Generic.List[string]]::new()
     $cachedImages = [System.Collections.Generic.List[string]]::new()
     $buildIndex = 0
-    Write-Host "  ▶ Checking $($imageBuilds.Count) MLOps image caches..." -ForegroundColor White
+    Write-Host "  ▶ Reusing or pulling $($imageBuilds.Count) published MLOps images..." -ForegroundColor White
     foreach ($imageBuild in $imageBuilds) {
         $buildIndex++
         Write-Progress -Activity "Preparing Minikube MLOps images" -Status "$($imageBuild.Name) ($buildIndex/$($imageBuilds.Count))" -PercentComplete (($buildIndex - 1) / $imageBuilds.Count * 100)
 
-        $fingerprintInput = [System.Text.StringBuilder]::new()
-        [void]$fingerprintInput.Append($imageBuild.Image).Append('|').AppendLine($imageBuild.Dockerfile)
-        $contextFiles = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-        $pendingDirectories = [System.Collections.Generic.Stack[string]]::new()
-        $pendingDirectories.Push($imageBuild.Context)
-        while ($pendingDirectories.Count -gt 0) {
-            $currentDirectory = $pendingDirectories.Pop()
-            foreach ($contextFile in Get-ChildItem -LiteralPath $currentDirectory -File -Force) {
-                $relativePath = $contextFile.FullName.Substring($imageBuild.Context.Length).TrimStart('\', '/').Replace('\', '/')
-                $isExcludedFile = @($imageBuild.ExcludedFiles | Where-Object { $_ -and $relativePath -like $_ }).Count -gt 0
-                if (-not $isExcludedFile) {
-                    $contextFiles.Add($contextFile)
-                }
-            }
-            foreach ($contextDirectory in Get-ChildItem -LiteralPath $currentDirectory -Directory -Force) {
-                $relativePath = $contextDirectory.FullName.Substring($imageBuild.Context.Length).TrimStart('\', '/').Replace('\', '/')
-                $pathSegments = $relativePath -split '/'
-                $isExcludedDirectory = @($pathSegments | Where-Object {
-                    $segment = $_
-                    @($imageBuild.ExcludedDirectories | Where-Object { $segment -like $_ }).Count -gt 0
-                }).Count -gt 0
-                if (-not $isExcludedDirectory) {
-                    $pendingDirectories.Push($contextDirectory.FullName)
-                }
-            }
-        }
-        $contextFiles = @($contextFiles | Sort-Object FullName)
-        foreach ($contextFile in $contextFiles) {
-            $relativePath = $contextFile.FullName.Substring($imageBuild.Context.Length).TrimStart('\', '/').Replace('\', '/')
-            $fileHash = (Get-FileHash -LiteralPath $contextFile.FullName -Algorithm SHA256).Hash
-            [void]$fingerprintInput.Append($relativePath).Append('|').AppendLine($fileHash)
-        }
-        $fingerprintHash = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
-            [System.Text.Encoding]::UTF8.GetBytes($fingerprintInput.ToString())
-        )
-        $fingerprint = [BitConverter]::ToString($fingerprintHash).Replace('-', '').ToLowerInvariant()
-        $cacheKey = $imageBuild.Image -replace '[/\\:]', '-'
-        $cacheFile = Join-Path $imageCacheRoot "$cacheKey.json"
-        $cacheState = if (Test-Path -LiteralPath $cacheFile -PathType Leaf) {
-            Get-Content -LiteralPath $cacheFile -Raw | ConvertFrom-Json
-        } else { $null }
-        $cachedFingerprint = if ($cacheState) { $cacheState.fingerprint } else { "" }
-        $cachedImageId = if ($cacheState) { $cacheState.imageId } else { "" }
         $clusterImage = $clusterImages | Where-Object {
             $_.repoTags -contains $imageBuild.Image -or $_.repoTags -contains "docker.io/$($imageBuild.Image)"
         } | Select-Object -First 1
         $clusterImageId = if ($clusterImage) { $clusterImage.id } else { "" }
-        $localImageId = & docker image inspect --format '{{.Id}}' $imageBuild.Image 2>$null
-        $localImageExists = $LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace(($localImageId | Out-String).Trim())
-        $localImageId = ($localImageId | Out-String).Trim()
-        $clusterMatchesCache = $cachedFingerprint -eq $fingerprint -and
-            -not [string]::IsNullOrWhiteSpace($cachedImageId) -and
-            $clusterImageId -eq $cachedImageId
-        $needsBuild = $cachedFingerprint -ne $fingerprint -or (-not $localImageExists -and -not $clusterMatchesCache)
-        $targetImageId = if ($localImageExists) { $localImageId } else { $cachedImageId }
-        $needsLoad = -not $clusterImage -or $needsBuild -or $clusterImageId -ne $targetImageId
+        $localImageId = (& docker image inspect --format '{{.Id}}' $imageBuild.Image 2>$null | Out-String).Trim()
+        $localImageExists = $LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($localImageId)
 
-        if ($needsBuild) {
-            $buildLog = [System.IO.Path]::GetTempFileName()
-            $buildExitCode = $null
-            Push-Location $imageBuild.Context
-            try {
-                & docker build --tag $imageBuild.Image --file $imageBuild.Dockerfile . *> $buildLog
-                $buildExitCode = $LASTEXITCODE
-                if ($buildExitCode -ne 0) {
-                    Write-Host "  [ERROR] Build failed for '$($imageBuild.Image)' (exit $buildExitCode). Last build messages:" -ForegroundColor Red
-                    Get-Content -LiteralPath $buildLog -Tail 40 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
-                    throw "Docker image build failed for '$($imageBuild.Image)' (exit $buildExitCode). Full output: $buildLog"
-                }
-            } finally {
-                Pop-Location
-                if ($buildExitCode -eq 0) {
-                    Remove-Item -LiteralPath $buildLog -Force -ErrorAction SilentlyContinue
-                }
+        if (-not $localImageExists -and -not $clusterImage) {
+            Write-Host "  ▶ Image '$($imageBuild.Image)' is not cached locally; pulling the published image..." -ForegroundColor Yellow
+            & docker pull $imageBuild.Image
+            if ($LASTEXITCODE -ne 0) {
+                throw "Could not find '$($imageBuild.Image)' locally or in Minikube, and Docker Hub pull failed. Build explicitly with '.\platform-minikube.ps1 build -IncludeMlops -ImageTag $ImageTag' if a local build is intended."
             }
-            $rebuiltImages.Add($imageBuild.Name)
+            $pulledImages.Add($imageBuild.Name)
             $localImageId = (& docker image inspect --format '{{.Id}}' $imageBuild.Image 2>$null | Out-String).Trim()
             if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($localImageId)) {
-                throw "Docker built '$($imageBuild.Image)' but its image ID could not be read."
+                throw "Docker pulled '$($imageBuild.Image)' but its image ID could not be read."
             }
-            $targetImageId = $localImageId
+            $localImageExists = $true
         }
 
+        $needsLoad = if ($localImageExists) {
+            -not $clusterImage -or $clusterImageId -ne $localImageId
+        } else {
+            $false
+        }
         if ($needsLoad) {
             & minikube image load $imageBuild.Image --overwrite 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) {
@@ -3212,17 +3143,9 @@ function Invoke-MinikubeMlopsDeployment {
         } else {
             $cachedImages.Add($imageBuild.Name)
         }
-
-        if ($needsBuild -or $needsLoad) {
-            $cacheState = [ordered]@{
-                fingerprint = $fingerprint
-                imageId     = $targetImageId
-            }
-            Set-Content -LiteralPath $cacheFile -Value ($cacheState | ConvertTo-Json -Compress) -NoNewline
-        }
     }
     Write-Progress -Activity "Preparing Minikube MLOps images" -Completed
-    Write-Host "  [OK] Image cache: $($cachedImages.Count) reused, $($rebuiltImages.Count) built, $($loadedImages.Count) loaded." -ForegroundColor Green
+    Write-Host "  [OK] Images: $($cachedImages.Count) already available, $($pulledImages.Count) pulled, $($loadedImages.Count) loaded; no builds performed." -ForegroundColor Green
 
     $kafkaPatch = '{"data":{"KAFKA_BOOTSTRAP_SERVERS":"kafka.data.svc.cluster.local:9092","KAFKA_SECURITY_PROTOCOL":"PLAINTEXT","SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL":"PLAINTEXT","KAFKA_SASL_MECHANISM":null,"KAFKA_SASL_JAAS_CONFIG":null,"SPRING_KAFKA_PROPERTIES_SASL_MECHANISM":null,"SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG":null}}'
     if (kubectl get configmap microservices-config -n dev --ignore-not-found 2>$null) {
@@ -3269,7 +3192,7 @@ function Invoke-MinikubeMlopsDeployment {
             kubectl rollout restart deployment/notification-service -n dev 2>&1 | Out-Null
         }
     }
-    if (($rebuiltImages -contains "PySpark" -or $loadedImages -contains "PySpark") -and (kubectl get deployment demand-sales-capture -n dev --ignore-not-found 2>$null)) {
+    if (($pulledImages -contains "PySpark" -or $loadedImages -contains "PySpark") -and (kubectl get deployment demand-sales-capture -n dev --ignore-not-found 2>$null)) {
         & kubectl rollout restart deployment/demand-sales-capture -n dev 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) {
             throw "Could not restart the sales capture deployment after the PySpark image changed."
@@ -3684,16 +3607,17 @@ function Invoke-MinikubePlatform {
             $isMinikubeActive = (Get-Command minikube -ErrorAction SilentlyContinue) -and ((minikube status --format='{{.Host}}' 2>$null) -eq 'Running')
             if ($isMinikubeActive) {
                 $minikubeImagesRaw = @(minikube image ls 2>$null)
-                $buildAllScript = Join-Path $scriptsDir "build-all.py"
-                if (-not $BuildImages -and (Test-Path $buildAllScript)) {
+                if (-not $BuildImages) {
                     foreach ($svc in $servicesToLoad) {
                         $expectedImg = "georgegxx/${svc}:${TargetTag}"
                         $hasLocal = docker images -q $expectedImg 2>$null
                         $inMinikube = @($minikubeImagesRaw | Where-Object { $_ -match [regex]::Escape($expectedImg) }).Count -gt 0
                         if (-not $hasLocal -and -not $inMinikube) {
-                            Write-Host "  ▶ Image '$expectedImg' missing in Minikube & local Docker; building automatically..." -ForegroundColor Yellow
-                            & python $buildAllScript $TargetTag --service $svc
-                            if ($LASTEXITCODE -ne 0) { throw "Automatic build of missing image '$expectedImg' failed." }
+                            Write-Host "  ▶ Image '$expectedImg' missing in Minikube & local Docker; pulling the published image..." -ForegroundColor Yellow
+                            & docker pull $expectedImg
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Could not find '$expectedImg' locally or in Minikube, and Docker Hub pull failed. Build explicitly with '.\platform-minikube.ps1 build -Service $svc -ImageTag $TargetTag'."
+                            }
                         }
                     }
                 }
