@@ -110,4 +110,79 @@ class InventoryCompensationSchedulerTest {
         verify(inventoryClient).releaseReservation("ORD-RELEASE");
         verify(taskService).markCompleted("ORD-RELEASE");
     }
+
+    @Test
+    void shouldScheduleRetryWhenInventoryReturnsNoResult() {
+        InventoryCompensationTaskService taskService = mock(InventoryCompensationTaskService.class);
+        InventoryClient inventoryClient = mock(InventoryClient.class);
+        InventoryCompensationScheduler scheduler = new InventoryCompensationScheduler(
+                taskService,
+                inventoryClient,
+                new SimpleMeterRegistry()
+        );
+        InventoryCompensationTask task = InventoryCompensationTask.builder()
+                .orderNumber("ORD-EMPTY")
+                .itemsPayload("[{\"sku\":\"SKU-TEST-1\",\"quantity\":1}]")
+                .build();
+        when(taskService.findDueTasks(anyInt())).thenReturn(List.of(task));
+        when(inventoryClient.compensateOrder(any())).thenReturn(null);
+
+        scheduler.processPendingCompensations();
+
+        verify(taskService).recordFailure(eq("ORD-EMPTY"), argThat(failure ->
+                failure instanceof IllegalStateException
+                        && "Inventory service returned no compensation result".equals(failure.getMessage())));
+        verify(taskService, never()).markCompleted(anyString());
+    }
+
+    @Test
+    void shouldScheduleRetryWhenInventoryReturnsErrors() {
+        InventoryCompensationTaskService taskService = mock(InventoryCompensationTaskService.class);
+        InventoryClient inventoryClient = mock(InventoryClient.class);
+        InventoryCompensationScheduler scheduler = new InventoryCompensationScheduler(
+                taskService,
+                inventoryClient,
+                new SimpleMeterRegistry()
+        );
+        InventoryCompensationTask task = InventoryCompensationTask.builder()
+                .orderNumber("ORD-ERRORS")
+                .operation(InventoryTaskOperation.CONFIRM_RESERVATION)
+                .itemsPayload("[]")
+                .build();
+        when(taskService.findDueTasks(anyInt())).thenReturn(List.of(task));
+        when(inventoryClient.confirmReservation("ORD-ERRORS"))
+                .thenReturn(new BaseResponse(new String[]{"sku missing", "warehouse down"}));
+
+        scheduler.processPendingCompensations();
+
+        verify(taskService).recordFailure(eq("ORD-ERRORS"), argThat(failure ->
+                "sku missing, warehouse down".equals(failure.getMessage())));
+    }
+
+    @Test
+    void shouldScheduleRetryWhenCompensationHasNoLineItems() {
+        InventoryCompensationTaskService taskService = mock(InventoryCompensationTaskService.class);
+        InventoryClient inventoryClient = mock(InventoryClient.class);
+        InventoryCompensationScheduler scheduler = new InventoryCompensationScheduler(
+                taskService,
+                inventoryClient,
+                new SimpleMeterRegistry()
+        );
+        InventoryCompensationTask empty = InventoryCompensationTask.builder()
+                .orderNumber("ORD-NO-LINES")
+                .itemsPayload("[]")
+                .build();
+        InventoryCompensationTask invalid = InventoryCompensationTask.builder()
+                .orderNumber("ORD-BAD-JSON")
+                .itemsPayload("not-json")
+                .build();
+        when(taskService.findDueTasks(anyInt())).thenReturn(List.of(empty, invalid));
+
+        scheduler.processPendingCompensations();
+
+        verify(inventoryClient, never()).compensateOrder(any());
+        verify(taskService).recordFailure(eq("ORD-NO-LINES"), argThat(failure ->
+                "Inventory compensation task has no line items".equals(failure.getMessage())));
+        verify(taskService).recordFailure(eq("ORD-BAD-JSON"), any(RuntimeException.class));
+    }
 }

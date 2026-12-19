@@ -1,7 +1,9 @@
 package com.georgegxx.orders_service.controllers;
 
 import com.georgegxx.orders_service.exceptions.IdempotencyConflictException;
+import com.georgegxx.orders_service.exceptions.IdempotencyPayloadMismatchException;
 import com.georgegxx.orders_service.exceptions.InsufficientStockException;
+import jakarta.validation.ConstraintViolationException;
 import com.georgegxx.orders_service.model.dtos.FunnelEventRequest;
 import com.georgegxx.orders_service.model.dtos.OrderRequest;
 import com.georgegxx.orders_service.model.dtos.OrderResponse;
@@ -18,6 +20,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -75,6 +78,19 @@ class OrderControllerTest {
     }
 
     @Test
+    @DisplayName("placeOrder should tolerate a missing token and a blank standard idempotency key")
+    void testPlaceOrderWithoutJwtAndWithBlankStandardKey() {
+        OrderRequest req = new OrderRequest();
+        OrderResponse resp = sampleResponse(3L, "ORD-003");
+        when(orderService.placeOrder(req, "x-key-789", null, null)).thenReturn(resp);
+
+        ResponseEntity<OrderResponse> response = orderController.placeOrder(req, null, "x-key-789", "   ");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        verify(orderService).placeOrder(req, "x-key-789", null, null);
+    }
+
+    @Test
     @DisplayName("recordFunnelEvent should delegate to service")
     void testRecordFunnelEvent() {
         FunnelEventRequest req = FunnelEventRequest.builder().eventType("CART_ADD").build();
@@ -126,6 +142,18 @@ class OrderControllerTest {
 
         assertThat(result.orderNumber()).isEqualTo("ORD-CANCEL");
         verify(orderService).cancelOrder(5L, "usr-1", false);
+    }
+
+    @Test
+    @DisplayName("cancelOrder should treat a missing token as an anonymous non-admin caller")
+    void testCancelOrderWithoutJwt() {
+        OrderResponse resp = sampleResponse(6L, "ORD-ANON");
+        when(orderService.cancelOrder(6L, null, false)).thenReturn(resp);
+
+        OrderResponse result = orderController.cancelOrder(6L, null);
+
+        assertThat(result.orderNumber()).isEqualTo("ORD-ANON");
+        verify(orderService).cancelOrder(6L, null, false);
     }
 
     @Test
@@ -185,6 +213,34 @@ class OrderControllerTest {
         RuntimeException wrappedState = new RuntimeException("wrapped", new IllegalStateException("State error"));
         assertThatThrownBy(() -> orderController.placeOrderFallback(req, jwt, "key", wrappedState))
                 .isInstanceOf(IllegalStateException.class);
+
+        IdempotencyPayloadMismatchException mismatch = new IdempotencyPayloadMismatchException("Payload differs");
+        assertThatThrownBy(() -> orderController.placeOrderFallback(req, jwt, "key", mismatch))
+                .isInstanceOf(IdempotencyPayloadMismatchException.class);
+
+        ConstraintViolationException invalid = new ConstraintViolationException("invalid key", Set.of());
+        assertThatThrownBy(() -> orderController.placeOrderFallback(req, jwt, "key", invalid))
+                .isInstanceOf(ConstraintViolationException.class);
+
+        RuntimeException wrappedMismatch = new RuntimeException(
+                "wrapped", new IdempotencyPayloadMismatchException("mismatch"));
+        assertThatThrownBy(() -> orderController.placeOrderFallback(req, jwt, "key", wrappedMismatch))
+                .isInstanceOf(IdempotencyPayloadMismatchException.class);
+    }
+
+    @Test
+    @DisplayName("placeOrderFallback should resolve the standard key and return 503 without a cause")
+    void testPlaceOrderFallbackResolvesStandardKeyAndMissingCause() {
+        Jwt jwt = mock(Jwt.class);
+        when(jwt.getSubject()).thenReturn("usr-123");
+
+        ResponseEntity<OrderResponse> withStandardKey = orderController.placeOrderFallback(
+                null, jwt, "x-key", "std-key", new RuntimeException("timeout"));
+        ResponseEntity<OrderResponse> withBlankStandardKey = orderController.placeOrderFallback(
+                new OrderRequest(), jwt, "x-key", "  ", null);
+
+        assertThat(withStandardKey.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(withBlankStandardKey.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @Test
