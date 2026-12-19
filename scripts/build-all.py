@@ -3,7 +3,7 @@
 
 Usage:
     python scripts/build-all.py [tag] [--include-mlops] [--push]
-    python scripts/build-all.py 1.0.0 --include-mlops --push
+    python scripts/build-all.py 1.2.0 --include-mlops --push
 """
 import sys
 import os
@@ -78,7 +78,7 @@ ALL_TARGETS = ["all"] + SERVICES + ["frontend"] + [ml["name"] for ml in MLOPS_SE
 
 def main():
     parser = argparse.ArgumentParser(description="Build all microservice Docker images")
-    parser.add_argument("tag", nargs="?", default="1.0.0", help="Image tag (default: 1.0.0)")
+    parser.add_argument("tag", nargs="?", default="1.2.0", help="Image tag (default: 1.2.0)")
     parser.add_argument("--repo-prefix", default="georgegxx", help="Docker registry prefix")
     parser.add_argument("--service", choices=ALL_TARGETS, default="all", help="Target a specific service (default: all)")
     parser.add_argument("--exclude-service", action="append", choices=SERVICES, default=[], help="Skip building a microservice image (may be passed more than once)")

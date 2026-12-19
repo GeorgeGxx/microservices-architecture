@@ -2221,7 +2221,7 @@ if ($SimulateOrders -and $Command -ne "mlops-train") {
 switch ($Command) {
     { $_ -in @("up", "bootstrap") } {
         if ($Platform -eq "minikube") {
-            $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.0.0" }
+            $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.2.0" }
             Invoke-MinikubePlatform -SubCommand up -BuildImages:$Build -WithMlops:$IncludeMlops -PushImages:$Push -PushOnlyImages:$PushOnly -TargetTag $tagToBuild -TargetService $Service -EnableIstioMesh:$enableIstio -DeployCanaryOption:$DeployCanary -CanaryImageTag $CanaryImageTag -BypassScans:$SkipScans -IgnoreCosignTransparencyLog:$CosignIgnoreTlog -ImageToVerify $CosignImage -PublicKeyPath $CosignKey -CpuCount $Cpus -RamMb $MemoryMb -DiskBudget $DiskSize -CanaryV1Weight $V1Weight -CanaryV2Weight $V2Weight -FastResume:$Fast
         } else {
             Invoke-CloudPlatform -CloudProvider $Platform -CloudAction apply -Env $targetCloudEnv -AutoApproveSwitch:$AutoApprove -DataPlane $DataPlane
@@ -2230,7 +2230,7 @@ switch ($Command) {
 
     { $_ -in @("start", "resume") } {
         if ($Platform -eq "minikube") {
-            $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.0.0" }
+            $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.2.0" }
             Invoke-MinikubePlatform -SubCommand start -BuildImages:$Build -WithMlops:$IncludeMlops -PushImages:$Push -PushOnlyImages:$PushOnly -TargetTag $tagToBuild -TargetService $Service -EnableIstioMesh:$enableIstio -DeployCanaryOption:$DeployCanary -CanaryImageTag $CanaryImageTag -BypassScans:$SkipScans -IgnoreCosignTransparencyLog:$CosignIgnoreTlog -ImageToVerify $CosignImage -PublicKeyPath $CosignKey -CpuCount $Cpus -RamMb $MemoryMb -DiskBudget $DiskSize -CanaryV1Weight $V1Weight -CanaryV2Weight $V2Weight -FastResume:$true
         } else {
             throw "'$Command' is supported only for -Platform minikube to resume a paused local cluster."
@@ -2239,7 +2239,7 @@ switch ($Command) {
 
     "build" {
         if ($Platform -ne "minikube") { throw "'build' is supported only for -Platform minikube." }
-        $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.0.0" }
+        $tagToBuild = if ($ImageTag) { $ImageTag } else { "1.2.0" }
         Invoke-MinikubePlatform -SubCommand build -WithMlops:$IncludeMlops -PushImages:$Push -PushOnlyImages:$PushOnly -TargetTag $tagToBuild -TargetService $Service
     }
 
@@ -2251,7 +2251,7 @@ switch ($Command) {
     "mlops" {
         if ($Platform -ne "minikube") { throw "'mlops' is supported only for -Platform minikube." }
         Show-Banner "Minikube MLOps Deployment"
-        Invoke-MinikubeMlopsDeployment -StartMlflowPortForward
+        Invoke-MinikubeMlopsDeployment -StartMlflowPortForward -ImageTag $(if ($ImageTag) { $ImageTag } else { "1.2.0" })
         Show-LocalPlatformUrls
     }
 
@@ -3038,15 +3038,15 @@ function Stop-LocalTunnelSupervisor {
 }
 
 function Invoke-MinikubeMlopsDeployment {
-    param([switch]$StartMlflowPortForward = $false)
+    param([switch]$StartMlflowPortForward = $false, [string]$ImageTag = "1.2.0")
 
     $mlopsDir = Join-Path $root "mlops"
     $minikubeValuesFile = Join-Path $root "deploy\helm\values\values-minikube.yaml"
     $imageBuilds = @(
-        @{ Name = "MLflow"; Image = "georgegxx/mlflow:1.0.0"; Context = $mlopsDir; Dockerfile = "Dockerfile"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "PySpark"; Image = "georgegxx/mlops-training:1.0.0"; Context = $mlopsDir; Dockerfile = "Dockerfile.training"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "Forecast API"; Image = "georgegxx/demand-forecast:1.0.0"; Context = $mlopsDir; Dockerfile = "Dockerfile.forecast"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
-        @{ Name = "Frontend"; Image = "georgegxx/frontend:1.0.0"; Context = (Join-Path $root "frontend"); Dockerfile = "Dockerfile"; ExcludedDirectories = @("node_modules", "dist", ".git", ".vscode"); ExcludedFiles = @(".editorconfig", "npm-debug.log") }
+        @{ Name = "MLflow"; Image = "georgegxx/mlflow:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
+        @{ Name = "PySpark"; Image = "georgegxx/mlops-training:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile.training"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
+        @{ Name = "Forecast API"; Image = "georgegxx/demand-forecast:$ImageTag"; Context = $mlopsDir; Dockerfile = "Dockerfile.forecast"; ExcludedDirectories = @(".venv*", "data", "__pycache__", ".pytest_cache", ".git"); ExcludedFiles = @("*.py[cod]") },
+        @{ Name = "Frontend"; Image = "georgegxx/frontend:$ImageTag"; Context = (Join-Path $root "frontend"); Dockerfile = "Dockerfile"; ExcludedDirectories = @("node_modules", "dist", ".git", ".vscode"); ExcludedFiles = @(".editorconfig", "npm-debug.log") }
     )
 
     foreach ($requiredFile in @(
@@ -3418,7 +3418,7 @@ function Invoke-MinikubePlatform {
         [switch]$WithMlops = $false,
         [switch]$PushImages = $false,
         [switch]$PushOnlyImages = $false,
-        [string]$TargetTag = "1.0.0",
+        [string]$TargetTag = "1.2.0",
         [string]$TargetService = "all",
         [switch]$EnableIstioMesh = $true,
         [switch]$DeployCanaryOption = $false,
@@ -3935,7 +3935,7 @@ stringData:
             Write-Host "`n[8/10] 🚀 Deploying Microservices, React Frontend & Optional MLOps Workloads..." -ForegroundColor Yellow
             if ($WithMlops) {
                 Write-Host "  ▶ [-IncludeMlops] Deploying Minikube MLOps Workloads (Namespace 'dev')..." -ForegroundColor White
-                Invoke-MinikubeMlopsDeployment
+                Invoke-MinikubeMlopsDeployment -ImageTag $TargetTag
             } else {
                 Write-Host "  [SKIP] MLOps image build and training skipped by default (pass -IncludeMlops or run '.\platform-minikube.ps1 mlops' to enable)." -ForegroundColor DarkGray
             }
