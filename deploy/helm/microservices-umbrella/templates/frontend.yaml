@@ -25,9 +25,11 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
+        {{- if ne .Values.global.platform "openshift" }}
         runAsUser: 65532
         runAsGroup: 65532
         fsGroup: 65532
+        {{- end }}
         seccompProfile:
           type: RuntimeDefault
       initContainers:

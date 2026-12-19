@@ -1,0 +1,85 @@
+# ROSA production overrides. The EKS production profile remains the shared
+# application baseline; OpenShift assigns namespace-scoped UIDs through SCC.
+global:
+  cloudProvider: aws
+  platform: openshift
+
+# CI publishes one image per service to Docker Hub; ROSA reuses those exact
+# immutable artifacts and does not introduce another build or registry path.
+cosmo-router:
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+inventory-service:
+  image:
+    repository: docker.io/georgegxx/inventory-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+notification-service:
+  image:
+    repository: docker.io/georgegxx/notification-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+orders-service:
+  image:
+    repository: docker.io/georgegxx/orders-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+products-service:
+  image:
+    repository: docker.io/georgegxx/products-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+payments-service:
+  image:
+    repository: docker.io/georgegxx/payments-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+fulfillment-service:
+  image:
+    repository: docker.io/georgegxx/fulfillment-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+analytics-service:
+  image:
+    repository: docker.io/georgegxx/analytics-service
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+ai-service:
+  image:
+    repository: docker.io/georgegxx/ai-service
+  podSecurityContext:
+    runAsUser: null
+    fsGroup: null
+frontend:
+  image:
+    repository: docker.io/georgegxx/frontend
+  podSecurityContext:
+    runAsUser: null
+    runAsGroup: null
+    fsGroup: null
+
+# These embedded stacks have not yet been validated for arbitrary OpenShift UIDs.
+glitchtip:
+  enabled: false
+mlops:
+  enabled: false

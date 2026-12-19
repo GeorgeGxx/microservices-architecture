@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars locally; never commit credentials or real subnet IDs.
+openshift_version  = "REPLACE_WITH_REGION_SUPPORTED_VERSION"
+private_subnet_ids = ["subnet-00000000000000001", "subnet-00000000000000002", "subnet-00000000000000003"]
+availability_zones = ["us-east-1a", "us-east-1b", "us-east-1c"]

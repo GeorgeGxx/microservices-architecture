@@ -1,0 +1,78 @@
+name: Deploy service to ROSA through OpenShift GitOps
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Microservice whose immutable published image should be deployed
+        required: true
+        type: choice
+        options:
+          - ai-service
+          - analytics-service
+          - fulfillment-service
+          - frontend
+          - inventory-service
+          - notification-service
+          - orders-service
+          - payments-service
+          - products-service
+      image_digest:
+        description: Published image digest, for example sha256 followed by 64 hexadecimal characters
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # One Argo CD Application owns all service overrides, so serialize parameter
+  # writes while still syncing only the selected Deployment resource.
+  group: rosa-production-gitops
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment: rosa-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate immutable digest
+        env:
+          SERVICE: ${{ inputs.service }}
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+        run: |
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+            echo "::error::Provide a valid sha256 image digest."
+            exit 1
+          fi
+          case "$SERVICE" in
+            ai-service|analytics-service|fulfillment-service|frontend|inventory-service|notification-service|orders-service|payments-service|products-service)
+              echo "IMAGE_REF=docker.io/georgegxx/${SERVICE}@${IMAGE_DIGEST}" >> "$GITHUB_ENV" ;;
+            *) echo "::error::Unsupported ROSA release service."; exit 1 ;;
+          esac
+      - name: Verify signed image before production deployment
+        run: |
+          set -euo pipefail
+          curl -fsSLo cosign https://github.com/sigstore/cosign/releases/download/v3.1.3/cosign-linux-amd64
+          sudo install cosign /usr/local/bin/cosign
+          cosign verify --key devsecops/compliance/cosign/cosign.pub "$IMAGE_REF"
+      - name: Install pinned Argo CD CLI
+        run: |
+          curl -fsSLo argocd https://github.com/argoproj/argo-cd/releases/download/v3.6.6/argocd-linux-amd64
+          sudo install argocd /usr/local/bin/argocd
+      - name: Update the ROSA GitOps application and verify health
+        env:
+          ARGOCD_SERVER: ${{ secrets.ROSA_ARGOCD_SERVER }}
+          ARGOCD_TOKEN: ${{ secrets.ROSA_ARGOCD_AUTH_TOKEN }}
+          SERVICE: ${{ inputs.service }}
+          IMAGE_DIGEST: ${{ inputs.image_digest }}
+        run: |
+          set -euo pipefail
+          test -n "$ARGOCD_SERVER" || { echo "::error::Configure ROSA_ARGOCD_SERVER."; exit 1; }
+          test -n "$ARGOCD_TOKEN" || { echo "::error::Configure ROSA_ARGOCD_AUTH_TOKEN."; exit 1; }
+          argocd app set microservices-rosa-prod --helm-set "$SERVICE.image.digest=$IMAGE_DIGEST" \
+            --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_TOKEN"
+          argocd app sync microservices-rosa-prod --resource "apps:Deployment:production/$SERVICE" --prune \
+            --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_TOKEN"
+          argocd app wait microservices-rosa-prod --health --timeout 600 --server "$ARGOCD_SERVER" --auth-token "$ARGOCD_TOKEN"
