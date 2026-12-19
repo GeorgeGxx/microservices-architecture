@@ -1,5 +1,5 @@
 site_name: Enterprise AWS Microservices Architecture
-site_description: Production-grade polyglot microservices, GitOps (Argo CD 3.6.1), DevSecOps, FinOps, and MLOps platform documentation on AWS EKS and Minikube.
+site_description: Production-grade polyglot microservices, GitOps (Argo CD 3.6.6 for EKS and OpenShift GitOps for ROSA), DevSecOps, FinOps, and MLOps platform documentation for AWS, Docker Compose, and Minikube.
 repo_url: https://github.com/GeorgeGxx/microservices-architecture
 edit_uri: edit/develop/docs/
 

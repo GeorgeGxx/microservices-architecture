@@ -283,7 +283,7 @@ classDiagram
 ### 1. Platform / DevOps Engineer
 - **Mission:** Build and maintain immutable, self-healing AWS infrastructure and high-velocity CI/CD delivery pipelines.
 - **Key Responsibilities:**
-  - Maintain Terraform code across Minikube, AWS EKS, AWS EKS.
+  - Maintain Terraform code for local Minikube, AWS EKS, and AWS ROSA HCP.
   - Standardize Helm charts, KEDA scaling policies, and Istio service mesh configs.
   - Empower developers with automated, platform-specific local tooling (`platform-minikube.ps1`).
 

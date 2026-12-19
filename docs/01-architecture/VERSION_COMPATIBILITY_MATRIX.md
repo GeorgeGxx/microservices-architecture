@@ -8,8 +8,9 @@ This matrix serves as the single source of truth for pinned versions across all 
 
 | Component | Pinned Version | Helm Chart / Artifact | Target Environments | Verification Status |
 |---|---|---|---|---|
-| **Argo CD Application Version** | **`v3.6.1`** | `quay.io/argoproj/argocd:v3.6.1` | Minikube, AWS EKS (DP1 & DP2) | Verified (`helm template` + `conftest`) |
-| **Argo CD Helm Chart** | **`10.14.0`** | `argo/argo-cd` | Minikube (`main.tf`), AWS EKS (`argocd-prod.yaml`) | Verified |
+| **Argo CD Application Version** | **`v3.6.6`** | `quay.io/argoproj/argocd:v3.6.6` | Minikube, AWS EKS | Pinned in current Helm values |
+| **Argo CD Helm Chart** | **`10.20.12`** | `argo/argo-cd` | Minikube (`main.tf`), AWS EKS (`argocd-prod.yaml`) | Pinned in current Terraform and values |
+| **OpenShift GitOps** | Operator-managed | Red Hat OpenShift GitOps operator | ROSA HCP | Operator channel/version is managed by the ROSA cluster; not pinned by this repository |
 | **Helm CLI** | **`v4.3.1`** | `scripts/install-helm4.sh` | GitHub Actions | Verified |
 | **OPA Gatekeeper** | **`v3.23.0`** | `gatekeeper/gatekeeper` | Minikube, AWS EKS target | Verified |
 | **Istio Service Mesh (Ambient)** | **`v1.32.0`** | `istio/base`, `istiod`, `ztunnel` | Minikube, AWS EKS target | Verified |
@@ -54,7 +55,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 
 | Component | Pinned Version | Notes |
 |---|---|---|
-| **Terraform Core** | `>= 1.6.0` (CI `1.16.2`) | AWS (`eks` + `eks_dp2`), `local-minikube` |
+| **Terraform Core** | `>= 1.10.0` (CI `1.16.2`) | AWS (`eks` + `eks_dp2`), ROSA HCP, `local-minikube` |
 | **kube-prometheus-stack** | `89.2.2` | Prometheus `v3.14.0`, Grafana `13.2.3`, Alertmanager |
 | **Grafana Loki / Tempo / Alloy** | `3.7.8` / `3.0.5` / `v1.21.0` | Unified LGTM telemetry pipeline |
 | **OpenTelemetry Collector** | `0.159.0` | OTLP gRPC (`4317`) and HTTP (`4318`) |

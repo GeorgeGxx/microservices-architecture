@@ -2,7 +2,7 @@
 
 > **Historical audit:** CI-provider findings below record the state observed on 2026-11-06. The current delivery path in this repository is GitHub Actions with AWS as the cloud target; consult [Cloud Deployment Status](../CLOUD_DEPLOYMENT_STATUS.md) for current gates.
 
-- **Status:** Accepted
+- **Status:** Superseded (historical decision; current Argo CD pins are maintained in the [version compatibility matrix](../VERSION_COMPATIBILITY_MATRIX.md))
 - **Date:** 2026-11-06
 - **Deciders:** Platform Architecture, DevSecOps & SRE Governance
 
@@ -15,7 +15,7 @@ A comprehensive repository-wide audit identified four strategic platform enginee
 
 ## 2. Decision
 
-1. **Standardize on Argo CD `v3.6.1` (`argo/argo-cd` Helm Chart `10.14.0`):**
+1. **Historical decision: standardize on Argo CD `v3.6.1` (`argo/argo-cd` Helm Chart `10.14.0`):**
    - Pin `ARGOCD_VERSION=3.6.1` and `ARGOCD_HELM_CHART_VERSION=10.14.0` across all configurations and CI workflows.
    - Maintain dedicated, schema-validated Helm values profiles in `deploy/helm/values/argocd-minikube.yaml` and `deploy/helm/values/argocd-prod.yaml`.
    - Enforce least-privilege RBAC (`policy.default: role:readonly`) including Argo CD 3.6's separate `applications, rollback` permission and Keycloak OIDC (`microservices-realm`) group bindings.

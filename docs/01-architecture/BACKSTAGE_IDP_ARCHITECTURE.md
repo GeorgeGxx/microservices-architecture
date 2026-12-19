@@ -7,7 +7,7 @@ Backstage (`v1.56.3`) serves as the **Interactive Internal Developer Portal (IDP
 - **Interactive Cluster Health, API Explorer & Dependency Topology** (`/.backstage/health/v1/*`, `/api/live/status`, `/api/live/execute`)
 - **Golden Path Software Templates & Live Scaffolder** (`backstage/templates/*`, `/api/scaffolder/generate`)
 - **TechDocs Documentation-as-Code** (`mkdocs.yml`)
-- **GitOps, Observability & DevSecOps Visibility** (Argo CD `v3.6.1`, Prometheus, Grafana, SonarQube Cloud, Semgrep, Trivy, Cosign, and 2-Version SemVer Docker Hub Release Retention)
+- **GitOps, Observability & DevSecOps Visibility** (Argo CD `v3.6.6` on EKS/Minikube, OpenShift GitOps on ROSA, Prometheus, Grafana, SonarQube Cloud, Semgrep, Trivy, Cosign, and 2-Version SemVer Docker Hub Release Retention)
 
 ### Non-Negotiable Operational Independence
 Backstage is strictly an **observability, governance, and developer self-service portal** — it is **never** in the critical runtime or deployment path:
@@ -25,7 +25,7 @@ flowchart TD
     Root --> Systems["4 Systems (novashop-commerce, supply-chain-fulfillment, intelligence-mlops, AWS-platform)"]
     Root --> Components["12 Components (Frontend, Cosmo Router, 7 Domain Services, Demand Forecast, MLflow & MLOps Training CronJob)"]
     Root --> APIs["11 APIs & Subgraphs (Federated GraphQL Supergraph, 3 Subgraphs, 9 OpenAPI/SSE Contracts, Kafka AsyncAPI)"]
-    Root --> Resources["8 Cloud & Stateful Resources (PostgreSQL 18 Fleet, Kafka KRaft, Redis 8, Keycloak 26, Vault/KMS, Argo CD 3.6.1, LGTM, AWS IaC)"]
+    Root --> Resources["8 Cloud & Stateful Resources (PostgreSQL 18 Fleet, Kafka KRaft, Redis 8, Keycloak 26, Vault/KMS, Argo CD 3.6.6 / OpenShift GitOps, LGTM, AWS IaC)"]
     Root --> Templates["5 Golden Path Templates (Spring Boot 4.1.3, Go 1.27.4 Gin, NestJS 12.2, FastAPI 0.160, React 19)"]
 ```
 

@@ -4,11 +4,13 @@
 
 ## GitHub Actions to AWS federation
 
-GitHub Actions uses AWS OIDC (`sts.amazonaws.com`) through `terraform/modules/aws/oidc_github`. Trust is scoped to repository branches and GitHub Environments; production access must not use wildcard subjects. Review the Terraform role trust policy and repository Environment protection before enabling a cloud workflow.
+GitHub Actions uses AWS OIDC (`sts.amazonaws.com`) through `terraform/modules/aws/oidc_github` for the EKS path and a dedicated assume-role setting for ROSA HCP. Trust must be scoped to the repository's plan/apply GitHub Environments; production apply and workload sync use the protected `rosa-production` environment. Review the AWS role trust policy and confirm required reviewers are configured in GitHub before running either workflow.
 
 ## EKS workload identity
 
 The AWS Terraform design defines OIDC-backed IAM roles for EKS service accounts. The primary and optional secondary production data planes have separate load-balancer-controller roles. Grant each workload only the permissions it needs, and verify the exact role ARN and cluster OIDC issuer from the reviewed Terraform plan before deployment.
+
+ROSA HCP uses its own cluster OIDC configuration and operator roles from the pinned Red Hat Terraform module. Do not reuse EKS IRSA role assumptions for ROSA workloads; configure workload identity against the ROSA cluster issuer when a service requires AWS API access.
 
 ## Secrets and encryption
 
@@ -18,4 +20,4 @@ The AWS Terraform design defines OIDC-backed IAM roles for EKS service accounts.
 
 ## Operational checks
 
-Before a cloud change, verify the AWS account, GitHub OIDC subject, Terraform workspace and state, EKS issuer, IAM trust, secret-store configuration, and production reviewer. Treat a manifest or Terraform module as intended configuration, not proof of a live AWS deployment.
+Before a cloud change, verify the AWS account, GitHub OIDC subject, Terraform state, target cluster issuer, IAM trust, secret-store configuration, and production reviewer. Treat a manifest or Terraform module as intended configuration, not proof of a live AWS deployment.

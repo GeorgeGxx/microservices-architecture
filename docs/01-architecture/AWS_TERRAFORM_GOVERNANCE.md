@@ -1,6 +1,6 @@
 # AWS Terraform Governance and State Management
 
-> **Scope:** AWS Terraform roots and local Minikube only. Cloud deployment remains gated; consult [Cloud Deployment Status](./CLOUD_DEPLOYMENT_STATUS.md). This guide describes checked-in configuration, not provisioned accounts or tested recovery behavior.
+> **Scope:** AWS Terraform roots (EKS, ROSA HCP, and optional compute patterns) and local Minikube. Cloud deployment remains gated; consult [Cloud Deployment Status](./CLOUD_DEPLOYMENT_STATUS.md). This guide describes checked-in configuration, not provisioned accounts or tested recovery behavior.
 
 ## Terraform roots
 
@@ -9,6 +9,7 @@
 | `terraform/environments/aws` | AWS EKS and managed services | Workspaces `dev`, `staging`, `prod`; confirm backend details from current AWS Terraform configuration and the approved GitHub workflow. |
 | `terraform/environments/aws-ec2-compact` | Optional compact AWS host | Separate root; not the EKS deployment. |
 | `terraform/environments/aws-ecs-fargate` | Optional AWS ECS/Fargate pattern | Separate alternative; not an active deployment. |
+| `terraform/environments/rosa-hcp` | AWS ROSA HCP | Dedicated state key; manual plan and protected apply through `terraform-rosa-hcp.yml`. Requires prepared private subnets and RHCS authentication. |
 | `terraform/environments/local-minikube` | Local Kubernetes | Local validation; no cloud account needed. |
 
 Do not copy backend names or resource identifiers from old design notes. Confirm the backend configuration, workspace, AWS account, and state lineage from current Terraform and the authorized environment before initializing or planning.
@@ -16,7 +17,7 @@ Do not copy backend names or resource identifiers from old design notes. Confirm
 ## Change controls
 
 - Static checks and a plan do not authorize infrastructure mutation.
-- The GitHub Terraform workflow is manually dispatched. Review its plan artifact and workspace/data-plane selection before approval.
+- The EKS, optional compute, and ROSA Terraform workflows are manually dispatched. Review the corresponding plan artifact, target, and state before any protected apply.
 - Production destructive actions are checked against protected resource prefixes; treat the guard as an additional control, not a replacement for plan review and environment approval.
 - Never commit credentials, filled local backend secrets, Terraform state, or plan artifacts containing secret values.
 

@@ -544,7 +544,7 @@ function Ensure-KeycloakUser {
 Ensure-KeycloakUser -username "admin_user" -password "admin" -roles @("ADMIN", "USER") -firstName "Admin" -lastName "User"
 Ensure-KeycloakUser -username "basic_user" -password "password" -roles @("USER") -firstName "Basic" -lastName "User"
 
-# Ensure OIDC Clients for Argo CD 3.6.1 (argocd-client) and Backstage IDP (backstage-portal)
+# Ensure OIDC Clients for Argo CD 3.6.6 (argocd-client) and Backstage IDP (backstage-portal)
 foreach ($ssoClient in @(
     @{ clientId = "argocd-client"; redirectUris = @("https://localhost:8088/*", "http://localhost:8088/*", "https://argocd.georgegxx.dev/*") },
     @{ clientId = "backstage-portal"; redirectUris = @("http://localhost:7007/*", "http://localhost:3000/*", "https://portal.georgegxx.dev/*") }

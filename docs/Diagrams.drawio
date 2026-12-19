@@ -699,7 +699,7 @@
         <mxCell id="s6" parent="1" value="&lt;b&gt;6. Publish Immutable Image&lt;/b&gt;&lt;br&gt;SemVer release only (Active N + Rollback N-1)&lt;br&gt;Registry push skipped on dev/PR push&lt;br&gt;Digest sha256:... &amp;amp; 2-tag prune enforced" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;strokeWidth=2;fontColor=#064E3B;fontSize=10;" vertex="1">
           <mxGeometry x="850" y="130" width="280" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="s7" parent="1" value="&lt;b&gt;7. ArgoCD v3.6.1 / Helm Delivery &amp;amp; Backstage IDP v1.56.3&lt;/b&gt;&lt;br&gt;Deploy by digest only after SemVer publish&lt;br&gt;Interactive IDP Catalog, Live Cluster Probe &amp;amp; Scaffolder (:7007)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#8B5CF6;strokeWidth=1.5;fontColor=#4C1D95;fontSize=10;" vertex="1">
+        <mxCell id="s7" parent="1" value="&lt;b&gt;7. Argo CD v3.6.6 / Helm Delivery &amp;amp; Backstage IDP v1.56.3&lt;/b&gt;&lt;br&gt;Deploy by digest only after SemVer publish&lt;br&gt;Interactive IDP Catalog, Live Cluster Probe &amp;amp; Scaffolder (:7007)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#8B5CF6;strokeWidth=1.5;fontColor=#4C1D95;fontSize=10;" vertex="1">
           <mxGeometry x="1160" y="130" width="500" height="65" as="geometry" />
         </mxCell>
         <mxCell id="pe5" parent="1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#10B981;strokeWidth=2;" edge="1" source="s5" target="s6">
@@ -717,7 +717,7 @@
         <mxCell id="p_alloy" parent="1" value="&lt;b&gt;⚡ Grafana Alloy Agent&lt;/b&gt;&lt;br&gt;Port 3300 (UI) • NodePort 30330&lt;br&gt;DaemonSet in observability&lt;br&gt;Multiline &amp; structured log parser" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontColor=#0C4A6E;fontSize=10.5;" vertex="1">
           <mxGeometry x="320" y="360" width="220" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="p_argo" parent="1" value="&lt;b&gt;🐙 ArgoCD v3.6.1 &amp;amp; Backstage v1.56.3&lt;/b&gt;&lt;br&gt;ArgoCD :8088 • Backstage IDP :7007&lt;br&gt;GitOps Controller &amp;amp; Interactive IDP&lt;br&gt;Live Probe, API Console &amp;amp; Scaffolder" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF2F8;strokeColor=#EC4899;strokeWidth=2;fontColor=#831843;fontSize=10;" vertex="1">
+        <mxCell id="p_argo" parent="1" value="&lt;b&gt;🐙 Argo CD v3.6.6 &amp;amp; Backstage v1.56.3&lt;/b&gt;&lt;br&gt;Argo CD :8088 • Backstage IDP :7007&lt;br&gt;GitOps Controller &amp;amp; Interactive IDP&lt;br&gt;Live Probe, API Console &amp;amp; Scaffolder" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDF2F8;strokeColor=#EC4899;strokeWidth=2;fontColor=#831843;fontSize=10;" vertex="1">
           <mxGeometry x="560" y="360" width="220" height="90" as="geometry" />
         </mxCell>
         <mxCell id="p_vault" parent="1" value="&lt;b&gt;🔒 HashiCorp Vault&lt;/b&gt;&lt;br&gt;Port 8200 (Token: root)&lt;br&gt;Secrets Management&lt;br&gt;K8s ServiceAccount Auth" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#8B5CF6;strokeWidth=2;fontColor=#4C1D95;fontSize=10.5;" vertex="1">

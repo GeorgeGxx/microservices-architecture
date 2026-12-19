@@ -1,8 +1,9 @@
-# AWS GitOps Operations & Argo CD 3.6.1 Runbook
+# AWS GitOps Operations & Argo CD Runbook
 
-> **Control Plane Version:** Argo CD `v3.6.1` (`argo/argo-cd` Helm chart `10.14.0`)
-> **Helm Values Profiles:** [`deploy/helm/values/argocd-minikube.yaml`](../../deploy/helm/values/argocd-minikube.yaml) (Dev/Minikube) and [`deploy/helm/values/argocd-prod.yaml`](../../deploy/helm/values/argocd-prod.yaml) (Production AWS EKS HA)
-> **Upgrade & Rollback Runbook:** See [`ARGOCD_3_6_UPGRADE_AND_ROLLBACK.md`](./ARGOCD_3_6_UPGRADE_AND_ROLLBACK.md)
+> **Argo CD Helm-managed instances:** Argo CD `v3.6.6` with chart `10.20.12` on Minikube and AWS EKS.
+> **ROSA:** Uses the Red Hat OpenShift GitOps operator; see the [ROSA deployment guide](../rosa-deployment.md).
+> **Helm Values Profiles:** [`deploy/helm/values/argocd-minikube.yaml`](../../deploy/helm/values/argocd-minikube.yaml) and [`deploy/helm/values/argocd-prod.yaml`](../../deploy/helm/values/argocd-prod.yaml).
+> **Version history:** [`ARGOCD_3_6_UPGRADE_AND_ROLLBACK.md`](./ARGOCD_3_6_UPGRADE_AND_ROLLBACK.md) is retained as a historical record, not an upgrade procedure.
 
 ## 1. Argo CD Application Inventory (`argocd/`)
 
@@ -13,6 +14,7 @@
 | `Application/microservices-staging` | `argocd/application-staging.yaml` | `staging` | `https://kubernetes.default.svc` | `staging` | GitOps sync for AWS EKS Staging (`values-eks-staging.yaml`). *(`automated` sync currently paused until AWS cloud deployment is enabled; see [`BRANCH_ENVIRONMENT_STRATEGY.md`](../03-devsecops-and-testing/BRANCH_ENVIRONMENT_STRATEGY.md#4-cloud-reactivation-checklist)).* |
 | `Application/microservices-prod` | `argocd/application-prod.yaml` | `master` | `https://kubernetes.default.svc` | `production` | Primary Production AWS EKS Dataplane (`DP1`: `msa-aws-prod`) using `values-eks-prod.yaml`. *(Manual sync only — gated by GitHub `production` environment approval).* |
 | `Application/microservices-prod-dp2` | `argocd/application-prod-dp2.yaml` | `master` | `msa-aws-dp2-prod` | `production` | Secondary Production AWS EKS Dataplane (`DP2`: `msa-aws-dp2-prod`) using `values-eks-prod.yaml`. *(Manual sync only — gated by GitHub `production` environment approval).* |
+| `Application/microservices-rosa-prod` | `argocd/application-rosa-prod.yaml` | `master` | ROSA cluster-local API | `production` | ROSA HCP via OpenShift GitOps in `openshift-gitops`; service sync is manual, digest-based, and gated by GitHub `rosa-production`. |
 
 ---
 

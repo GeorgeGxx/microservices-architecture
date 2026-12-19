@@ -124,7 +124,7 @@ apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: aws-platform-system
-  description: AWS Kubernetes foundation (AWS EKS DP1+DP2), Argo CD 3.6.1 GitOps, Istio Ambient mTLS, Vault, Keycloak, and LGTM Observability
+  description: AWS Kubernetes foundation (EKS DP1+DP2 and ROSA HCP target), Argo CD 3.6.6 / OpenShift GitOps, Istio mTLS, Vault, Keycloak, and LGTM Observability
   tags:
     - aws-eks
     - argocd-3-6

@@ -6,14 +6,14 @@
 
 | Platform | Repository role | Evidence in current tree | Deployment status |
 |---|---|---|---|
-| AWS | Cloud target | Terraform roots under `terraform/environments/aws*`; GitHub Actions and Argo CD definitions | Gated; checked-in code does not prove live resources. |
+| AWS | Cloud target | EKS Terraform root, separate ROSA HCP root, GitHub Actions, Argo CD, and OpenShift GitOps definitions | Gated; checked-in code does not prove live resources. |
 | Docker Compose / Minikube | Local development and validation | Compose and local Terraform root | Available locally. |
 
 ## Audit scope and findings
 
 Older audit snapshots and architecture notes may describe cloud providers outside the current repository boundary. They are historical context only and must not be read as current deployment status. This review reconciles current documentation with checked-in AWS Terraform, GitHub Actions, and Argo CD configuration; it did not inspect cloud accounts or live clusters.
 
-The AWS target includes Terraform roots for EKS, compact EC2, ECS/Fargate, and local Minikube. Applications and Terraform are guarded by workflow and environment controls. Verify current workflow conditions and live repository settings before any cloud operation.
+The AWS targets include EKS and ROSA HCP; compact EC2 and ECS/Fargate remain optional Terraform patterns, not active deployment paths. Applications and Terraform are guarded by workflow and environment controls. Verify current workflow conditions and live repository settings before any cloud operation.
 
 ## Current AWS scope
 
