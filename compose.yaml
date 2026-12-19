@@ -2,7 +2,7 @@ services:
   ### Local MLOps tracking server (starts with the default Compose stack)
   mlflow:
     container_name: mlflow
-    image: georgegxx/mlflow:1.0.0
+    image: georgegxx/mlflow:1.2.0
     build:
       context: ./mlops
       dockerfile: Dockerfile
@@ -38,7 +38,7 @@ services:
   demand-model-training:
     container_name: demand-model-training
     profiles: [training]
-    image: georgegxx/mlops-training:1.0.0
+    image: georgegxx/mlops-training:1.2.0
     build:
       context: ./mlops
       dockerfile: Dockerfile.training
@@ -68,7 +68,7 @@ services:
   demand-sales-capture:
     container_name: demand-sales-capture
     profiles: [capture]
-    image: georgegxx/mlops-training:1.0.0
+    image: georgegxx/mlops-training:1.2.0
     build:
       context: ./mlops
       dockerfile: Dockerfile.training
@@ -112,7 +112,7 @@ services:
   ### Local seven-day demand forecast API (admin-only through Keycloak)
   demand-forecast-service:
     container_name: demand-forecast-service
-    image: georgegxx/demand-forecast:1.0.0
+    image: georgegxx/demand-forecast:1.2.0
     build:
       context: ./mlops
       dockerfile: Dockerfile.forecast
@@ -263,7 +263,7 @@ services:
   ### Frontend (React 19 SPA) - http://localhost:5173
   frontend:
     container_name: frontend
-    image: georgegxx/frontend:1.0.0
+    image: georgegxx/frontend:1.2.0
     build:
       context: ./frontend
       dockerfile: Dockerfile
@@ -300,7 +300,7 @@ services:
   ### Inventory Service
   inventory-service:
     container_name: inventory-service
-    image: georgegxx/inventory-service:1.0.0
+    image: georgegxx/inventory-service:1.2.0
     build:
       context: .
       dockerfile: ./inventory-service/Dockerfile
@@ -357,7 +357,7 @@ services:
   ### Notification Service
   notification-service:
     container_name: notification-service
-    image: georgegxx/notification-service:1.0.0
+    image: georgegxx/notification-service:1.2.0
     build:
       context: .
       dockerfile: ./notification-service/Dockerfile
@@ -389,7 +389,7 @@ services:
   ### Orders Service
   orders-service:
     container_name: orders-service
-    image: georgegxx/orders-service:1.0.0
+    image: georgegxx/orders-service:1.2.0
     build:
       context: .
       dockerfile: ./orders-service/Dockerfile
@@ -472,7 +472,7 @@ services:
   ### Payments Service (Go 1.27, Gin v1.12.0, GORM v1.31.2, Goroutines, Swagger)
   payments-service:
     container_name: payments-service
-    image: georgegxx/payments-service:1.0.0
+    image: georgegxx/payments-service:1.2.0
     build:
       context: ./payments-service
       dockerfile: Dockerfile
@@ -537,7 +537,7 @@ services:
   ### Fulfillment Service (TypeScript 7, NestJS 12, TypeORM 1.1.2, DDD, Swagger)
   fulfillment-service:
     container_name: fulfillment-service
-    image: georgegxx/fulfillment-service:1.0.0
+    image: georgegxx/fulfillment-service:1.2.0
     build:
       context: ./fulfillment-service
       dockerfile: Dockerfile
@@ -607,7 +607,7 @@ services:
   ### Analytics Service (FastAPI v0.160.0, SQLAlchemy ORM v2.0, DDD, Swagger)
   analytics-service:
     container_name: analytics-service
-    image: georgegxx/analytics-service:1.0.0
+    image: georgegxx/analytics-service:1.2.0
     build:
       context: ./analytics-service
       dockerfile: Dockerfile
@@ -653,7 +653,7 @@ services:
   ### Products Service
   products-service:
     container_name: products-service
-    image: georgegxx/products-service:1.0.0
+    image: georgegxx/products-service:1.2.0
     build:
       context: .
       dockerfile: ./products-service/Dockerfile
@@ -1068,7 +1068,7 @@ services:
   ### 🤖 AI Copilot Service (LangGraph + MCP Gateway)
   ai-service:
     container_name: ai-service
-    image: georgegxx/ai-service:1.0.0
+    image: georgegxx/ai-service:1.2.0
     build:
       context: ./ai-service
       dockerfile: Dockerfile

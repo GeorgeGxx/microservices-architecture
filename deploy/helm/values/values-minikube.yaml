@@ -45,7 +45,7 @@ cosmo-router:
 
 inventory-service:
   sentryDsnSecretKey: GLITCHTIP_INVENTORY_DSN
-  image: { repository: georgegxx/inventory-service, tag: "1.0.0" }
+  image: { repository: georgegxx/inventory-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: inventory-service-sa }
   resources:
     requests: { cpu: 200m, memory: 768Mi }
@@ -71,7 +71,7 @@ inventory-service:
 
 notification-service:
   sentryDsnSecretKey: GLITCHTIP_NOTIFICATION_DSN
-  image: { repository: georgegxx/notification-service, tag: "1.0.0" }
+  image: { repository: georgegxx/notification-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: notification-service-sa }
   resources:
     requests: { cpu: 200m, memory: 640Mi }
@@ -97,7 +97,7 @@ notification-service:
 
 orders-service:
   sentryDsnSecretKey: GLITCHTIP_ORDERS_DSN
-  image: { repository: georgegxx/orders-service, tag: "1.0.0" }
+  image: { repository: georgegxx/orders-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: orders-service-sa }
   resources:
     requests: { cpu: 200m, memory: 768Mi }
@@ -116,7 +116,7 @@ orders-service:
 
 products-service:
   sentryDsnSecretKey: GLITCHTIP_PRODUCTS_DSN
-  image: { repository: georgegxx/products-service, tag: "1.0.0" }
+  image: { repository: georgegxx/products-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: products-service-sa }
   resources:
     requests: { cpu: 200m, memory: 640Mi }
@@ -136,7 +136,7 @@ products-service:
 
 payments-service:
   sentryDsnSecretKey: GLITCHTIP_PAYMENTS_DSN
-  image: { repository: georgegxx/payments-service, tag: "1.0.0" }
+  image: { repository: georgegxx/payments-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: payments-service-sa }
   resources:
     requests: { cpu: 50m, memory: 96Mi }
@@ -155,7 +155,7 @@ payments-service:
 
 fulfillment-service:
   sentryDsnSecretKey: GLITCHTIP_FULFILLMENT_DSN
-  image: { repository: georgegxx/fulfillment-service, tag: "1.0.0" }
+  image: { repository: georgegxx/fulfillment-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: fulfillment-service-sa }
   resources:
     requests: { cpu: 50m, memory: 144Mi }
@@ -174,7 +174,7 @@ fulfillment-service:
 
 analytics-service:
   sentryDsnSecretKey: GLITCHTIP_ANALYTICS_DSN
-  image: { repository: georgegxx/analytics-service, tag: "1.0.0" }
+  image: { repository: georgegxx/analytics-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: analytics-service-sa }
   env:
     CART_ABANDONMENT_WINDOW_MINUTES: "1"
@@ -197,7 +197,7 @@ analytics-service:
 
 ai-service:
   sentryDsnSecretKey: GLITCHTIP_AI_DSN
-  image: { repository: georgegxx/ai-service, tag: "1.0.0" }
+  image: { repository: georgegxx/ai-service, tag: "1.2.0" }
   serviceAccount: { create: false, name: ai-service-sa }
   resources:
     requests: { cpu: 150m, memory: 256Mi }
@@ -220,7 +220,7 @@ frontend:
   enabled: true
   image:
     repository: georgegxx/frontend
-    tag: "1.0.0"
+    tag: "1.2.0"
     digest: ""
   nginxResolverAddress: "10.96.0.10"
   glitchtip:
@@ -229,13 +229,13 @@ frontend:
 mlops:
   enabled: true
   mlflow:
-    image: { repository: georgegxx/mlflow, tag: "1.0.0" }
+    image: { repository: georgegxx/mlflow, tag: "1.2.0" }
     storage: { data: 1Gi, artifacts: 5Gi }
     resources:
       requests: { cpu: 200m, memory: 1Gi }
       limits: { cpu: "1", memory: 3Gi }
   training:
-    image: { repository: georgegxx/mlops-training, tag: "1.0.0" }
+    image: { repository: georgegxx/mlops-training, tag: "1.2.0" }
     storage: { salesData: 5Gi }
     resources:
       requests: { cpu: 250m, memory: 1Gi }
@@ -248,7 +248,7 @@ mlops:
     autoTrainStabilitySeconds: 60
   forecast:
     sentryDsnSecretKey: GLITCHTIP_DEMAND_FORECAST_DSN
-    image: { repository: georgegxx/demand-forecast, tag: "1.0.0" }
+    image: { repository: georgegxx/demand-forecast, tag: "1.2.0" }
     resources:
       requests: { cpu: 100m, memory: 256Mi }
       limits: { cpu: "1", memory: 768Mi }
