@@ -8,7 +8,7 @@ The AWS Terraform root contains an intended dual-dataplane production design. Co
 
 ## Delivery and approval controls
 
-- GitHub Actions is this repository's current delivery system; there are no current Azure DevOps or Bitbucket cloud deployment pipelines here.
+- GitHub Actions is this repository's current delivery system for AWS cloud operations.
 - Image publication, GitOps synchronization, and Terraform apply are separately gated.
 - Preserve the GitHub production environment's manual approval.
 - The current Argo CD apps use the shared umbrella chart. For a single-service incident, use the service-scoped rollback that restores only that service image override; do not roll back the whole umbrella revision.

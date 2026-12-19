@@ -34,9 +34,6 @@ integrations:
   github:
     - host: github.com
       token: ${GITHUB_TOKEN}
-  bitbucketCloud:
-    - username: ${BITBUCKET_USERNAME}
-      appPassword: ${BITBUCKET_APP_PASSWORD}
 
 auth:
   environment: development

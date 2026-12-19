@@ -30,8 +30,6 @@
   - Aligned all pipelines and templates with `develop` $\rightarrow$ `staging` $\rightarrow$ `master`.
   - Updated `azure-devops/pipelines/infra.yml` and `azure-devops/templates/infra-stages.yml` with production destructive-plan guards and dual-dataplane namespace provisioning.
   - Updated `azure-devops/templates/app-stages.yml` and `azure-devops/templates/steps/helm-deploy.yml` to promote immutable `@sha256` digests without rebuilding and deploy/rollback across both `msa-azure-prod-aks` (`DP1`) and `msa-azure-dp2-prod-aks` (`DP2`).
-- **Bitbucket Pipelines (`bitbucket-pipelines.yml`):**
-  - Fixed `BITBUCKET_DEPLOYMENT_ENVIRONMENT` (`dev|test)`), added `master` branch pipeline, enabled GCP OIDC Workload Identity Federation (`BITBUCKET_STEP_OIDC_TOKEN`) with `GCP_SA_KEY` fallback, enforced immutable digest promotion, and configured dual-dataplane GKE deployment and verification (`$GKE_CLUSTER_NAME` + `${GKE_CLUSTER_NAME_DP2:-msa-gcp-dp2-prod-cluster}`).
 - **GitHub Actions (`.github/workflows/*`):**
   - Updated all `service-*.yml`, `security-scan.yml`, `local-quality-gates.yml`, and `helm-chart-release.yml` workflows to align with `develop`, `staging`, and `master`.
   - Added production dual-dataplane destructive-change guard to `.github/workflows/terraform-aws.yml`.
@@ -47,7 +45,7 @@
 - Standardized the repository's canonical Git branch model exclusively to `develop`, `staging`, and `master` across all workflows, pipelines, GitOps manifests, Terraform OIDC claims, scripts, and documentation.
 - Gated `gitops-argocd-sync` in `.github/workflows/_service-ci-cd-template.yml` with the GitHub `production` environment (requiring manual reviewer approval) and disabled `automated` sync in `argocd/application-prod.yaml` and `argocd/application-prod-dp2.yaml`.
 - Configured GitHub repository governance via `gh` CLI: environment branch policies (`dev` $\rightarrow$ `develop`, `staging` $\rightarrow$ `staging`, `production` $\rightarrow$ `master` with required reviewer), branch protection rules on `develop`, `staging`, and `master`, and `delete_branch_on_merge: true`.
-- Paused `staging` and `master` cloud deployments across GitHub Actions, Argo CD, Azure DevOps, and Bitbucket Pipelines until cloud environments are actively provisioned (documented with full reactivation and promotion runbooks in [`BRANCH_ENVIRONMENT_STRATEGY.md`](./BRANCH_ENVIRONMENT_STRATEGY.md)).
+- Paused `staging` and `master` cloud deployments across GitHub Actions and Argo CD until AWS environments are actively provisioned (documented with full reactivation and promotion runbooks in [`BRANCH_ENVIRONMENT_STRATEGY.md`](./BRANCH_ENVIRONMENT_STRATEGY.md)).
 - Translated all remaining Spanish comments and log strings in BCDR and operational scripts (`deploy/kubernetes/common/bcdr/velero-values.yaml`, `scripts/deploy-velero.sh`, `scripts/install-velero.sh`, `scripts/ci/*`, `scripts/prod/*`) to English.
 
 > **Historical record:** This changelog preserves notes from the original provider-era remediation work. It is not an operational guide or a statement of current deployments. The current cloud target for this repository is AWS; see [Cloud Deployment Status](../01-architecture/CLOUD_DEPLOYMENT_STATUS.md).

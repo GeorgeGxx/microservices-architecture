@@ -10,7 +10,7 @@
 
 A comprehensive repository-wide audit identified four strategic platform engineering gaps:
 1. **Argo CD Version Drift & Configuration Gaps:** Argo CD versions drifted across `.env` (`3.5.5` / chart `10.10.3`), `deploy/helm/microservices-umbrella/values.yaml` (`3.5.6` / chart `10.11.1`), `terraform/environments/local-minikube/main.tf` (chart `10.11.6`), and `.github/workflows/_service-ci-cd-template.yml` (unpinned `latest` CLI). Furthermore, `local-minikube/main.tf` used an invalid Helm value key (`applicationController.resources.requests.memory` instead of `controller.resources.requests.memory`), and no production Helm values profile codified Argo CD 3.6 controller tuning, Keycloak OIDC SSO, granular `rollback` RBAC, or Prometheus `ServiceMonitor`s.
-2. **AWS DevSecOps Asymmetry:** Bitbucket Pipelines (`bitbucket-pipelines.yml`) lacked Semgrep SAST in its `&sast` step; GitHub Actions and Azure DevOps installed unpinned Semgrep without a centralized ruleset; Azure DevOps still referenced Node.js `22.x`; and Cosign only verified a static blob (`supply-chain-manifest.json`) without signing or verifying pushed OCI container images by immutable `@sha256` digest.
+2. **AWS DevSecOps Gaps:** GitHub Actions used unpinned Semgrep without a centralized ruleset, and Cosign only verified a static blob (`supply-chain-manifest.json`) without signing or verifying pushed OCI container images by immutable `@sha256` digest.
 3. **Internal Developer Portal (IDP) Absence:** The platform lacked a Backstage catalog, Golden Path Scaffolder templates, and TechDocs configuration to standardize developer onboarding and service ownership.
 
 ## 2. Decision
@@ -20,9 +20,8 @@ A comprehensive repository-wide audit identified four strategic platform enginee
    - Maintain dedicated, schema-validated Helm values profiles in `deploy/helm/values/argocd-minikube.yaml` and `deploy/helm/values/argocd-prod.yaml`.
    - Enforce least-privilege RBAC (`policy.default: role:readonly`) including Argo CD 3.6's separate `applications, rollback` permission and Keycloak OIDC (`microservices-realm`) group bindings.
 2. **Harmonize AWS DevSecOps & OCI Image Signing:**
-   - Pin Semgrep to `1.188.0` across GitHub Actions, Azure DevOps, and Bitbucket Pipelines with a centralized policy ruleset at `devsecops/sast/semgrep/semgrep-rules.yaml`.
+   - Pin Semgrep to `1.188.0` in GitHub Actions with the centralized policy ruleset at `devsecops/sast/semgrep/semgrep-rules.yaml`.
    - Integrate Cosign `v3.1.3` OCI image signing by immutable `@sha256` digest upon registry push and pre-deployment signature verification before Argo CD or Helm promotion, while preserving `verify-blob` verification on `supply-chain-manifest.json`.
-   - Standardize Azure DevOps on Node.js `24.x` (`versionSpec: '24.x'`).
 3. **Adopt Backstage IDP (`v1.56.3`) with Strict Operational Independence & 2-Version Release Governance:**
    - Model all 4 Domains, 4 Systems, 12 Components, 11 APIs & Subgraphs, 8 Cloud & Stateful Resources, and 5 Golden Path Scaffolder templates in `catalog-info.yaml` and `backstage/`.
    - Provide interactive in-cluster health probing (`/api/live/status`), GraphQL/REST API execution (`/api/live/execute`), dependency topology inspection, and Golden Path manifest generation (`/api/scaffolder/generate`) while enforcing strict operational independence from runtime traffic and CI/CD gates.

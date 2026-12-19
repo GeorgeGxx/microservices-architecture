@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # install-yq.sh — Pinned, deterministic installer for yq v4 (Mike Farah)
-# Standardized across GitHub Actions, Azure DevOps, and Bitbucket Pipelines.
+# Installed by the GitHub Actions release workflow for Helm values writeback.
 # =============================================================================
 set -euo pipefail
 
