@@ -115,6 +115,17 @@ $gatekeeperDir = Join-Path $root "devsecops\policies\gatekeeper"
 $argoDir       = Join-Path $root "argocd"
 $dashboardsDir = Join-Path $root "observability\grafana\dashboards"
 $docsDir       = Join-Path $root "docs"
+
+function Get-RepoRelativePath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    $fullPath = [System.IO.Path]::GetFullPath($Path)
+    $relativePath = [System.IO.Path]::GetRelativePath($root, $fullPath)
+    if ([System.IO.Path]::IsPathRooted($relativePath) -or $relativePath -match '^\.\.(?:[\\/]|$)') {
+        return $fullPath
+    }
+    return $relativePath.Replace('\', '/')
+}
 $enableIstio = if ($WithoutIstio) { $false } else { $WithIstio }
 
 function Invoke-NativeCommand {
@@ -188,7 +199,7 @@ function Invoke-CosmoRouterCompose {
     $fingerprintFile = Join-Path $configDir ".composition-fingerprint.sha256"
     $chartConfigFile = Join-Path $root "deploy\helm\charts\cosmo-router\files\execution-config.json"
     if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) {
-        throw "Cosmo Router supergraph source is missing: $inputFile"
+        throw "Cosmo Router supergraph source is missing: $(Get-RepoRelativePath -Path $inputFile)"
     }
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
         throw "npm is required to compose Federation. Install Node.js and retry."
@@ -261,12 +272,12 @@ function Invoke-CosmoRouterCompose {
     }
 
     if (-not (Test-Path -LiteralPath $outputFile -PathType Leaf) -or (Get-Item -LiteralPath $outputFile).Length -lt 100) {
-        throw "Cosmo composition did not produce a usable execution-config.json at '$outputFile'."
+        throw "Cosmo composition did not produce a usable execution-config.json at '$(Get-RepoRelativePath -Path $outputFile)'."
     }
     try {
         Get-Content -LiteralPath $outputFile -Raw | ConvertFrom-Json | Out-Null
     } catch {
-        throw "Cosmo produced invalid JSON at '$outputFile': $($_.Exception.Message)"
+        throw "Cosmo produced invalid JSON at '$(Get-RepoRelativePath -Path $outputFile)': $($_.Exception.Message)"
     }
 
     New-Item -ItemType Directory -Path (Split-Path -Parent $chartConfigFile) -Force | Out-Null
@@ -282,7 +293,7 @@ function Invoke-CosmoRouterCompose {
     } else {
         Write-Host "Cosmo Router Helm config is unchanged; reusing the existing asset." -ForegroundColor Green
     }
-    Write-Host "Federation execution config is ready: $outputFile" -ForegroundColor Cyan
+    Write-Host "Federation execution config is ready: $(Get-RepoRelativePath -Path $outputFile)" -ForegroundColor Cyan
 }
 
 function Wait-MinikubeApiReady {
@@ -1053,19 +1064,20 @@ function Invoke-CosignSupplyChainGate {
     } else {
         Join-Path $defaultCosignDir 'supply-chain-manifest.pub'
     }
+    $displayKey = Get-RepoRelativePath -Path $resolvedKey
     if (-not (Test-Path -LiteralPath $resolvedKey -PathType Leaf)) {
-        throw "Cosign public key is missing: $resolvedKey"
+        throw "Cosign public key is missing: $displayKey"
     }
     $keyContent = Get-Content -LiteralPath $resolvedKey -Raw
     if ($keyContent -notmatch '-----BEGIN PUBLIC KEY-----') {
-        throw "Cosign public key '$resolvedKey' does not contain a valid PEM public key header."
+        throw "Cosign public key '$displayKey' does not contain a valid PEM public key header."
     }
 
     $prevEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
         if ($ImageRef) {
-            Write-Host "  Verifying cryptographic signature for container image '$ImageRef' with key '$resolvedKey'..." -ForegroundColor Gray
+            Write-Host "  Verifying cryptographic signature for container image '$ImageRef' with key '$displayKey'..." -ForegroundColor Gray
             $cosignArgs = @('verify', '--key', $resolvedKey, $ImageRef)
             if ($IgnoreTransparencyLog) {
                 Write-Warning "Cosign transparency-log verification is explicitly disabled for image '$ImageRef'."
@@ -1081,9 +1093,9 @@ function Invoke-CosignSupplyChainGate {
             $manifestPath = Join-Path $defaultCosignDir 'supply-chain-manifest.json'
             $bundlePath = Join-Path $defaultCosignDir 'supply-chain-manifest.sigstore.json'
             if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf) -or -not (Test-Path -LiteralPath $bundlePath -PathType Leaf)) {
-                throw "Cosign supply-chain attestation artifacts are missing in $defaultCosignDir."
+                throw "Cosign supply-chain attestation artifacts are missing in $(Get-RepoRelativePath -Path $defaultCosignDir)."
             }
-            Write-Host "  Verifying supply-chain provenance manifest with '$resolvedKey'..." -ForegroundColor Gray
+            Write-Host "  Verifying supply-chain provenance manifest with '$displayKey'..." -ForegroundColor Gray
             if ($IgnoreTransparencyLog) {
                 Write-Warning "Cosign transparency-log verification is explicitly disabled for the supply-chain manifest."
                 $verifyOutput = @(& $cosignCmd.Source verify-blob --key $resolvedKey --bundle $bundlePath --insecure-ignore-tlog=true $manifestPath 2>&1)
