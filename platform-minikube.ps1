@@ -190,8 +190,8 @@ function Invoke-CosmoRouterCompose {
     if (-not (Test-Path -LiteralPath $inputFile -PathType Leaf)) {
         throw "Cosmo Router supergraph source is missing: $inputFile"
     }
-    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        throw "npx is required to compose Federation. Install Node.js and retry."
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+        throw "npm is required to compose Federation. Install Node.js and retry."
     }
 
     $currentFingerprint = Get-CosmoRouterCompositionFingerprint -ConfigDir $configDir -WgcVersion $WgcCliVersion
@@ -225,13 +225,30 @@ function Invoke-CosmoRouterCompose {
             $prevEap = $ErrorActionPreference
             $ErrorActionPreference = "Continue"
             try {
-                $cmdNpx = Get-Command npx.cmd -ErrorAction SilentlyContinue
-                $npxExec = if ($cmdNpx) { $cmdNpx.Source } else { "npx" }
-                $composeOutput = @(& $npxExec --yes "wgc@$WgcCliVersion" router compose --input $inputFile --out $outputFile 2>&1)
-                $composeExitCode = $LASTEXITCODE
+                $cmdNpm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+                $npmExec = if ($cmdNpm) { $cmdNpm.Source } else { (Get-Command npm -ErrorAction Stop).Source }
+                $npmCacheRoot = if ($env:LOCALAPPDATA) {
+                    Join-Path $env:LOCALAPPDATA "microservices-architecture\npm-cache\wgc-$WgcCliVersion"
+                } else {
+                    Join-Path ([System.IO.Path]::GetTempPath()) "microservices-architecture-npm-cache\wgc-$WgcCliVersion"
+                }
+                New-Item -ItemType Directory -Path $npmCacheRoot -Force | Out-Null
+                $previousNpmCache = $env:npm_config_cache
+                try {
+                    # Keep WGC's npx/npm package cache isolated from a potentially stale shared Windows _npx cache.
+                    $env:npm_config_cache = $npmCacheRoot
+                    $composeOutput = @(& $npmExec exec --yes "--package=wgc@$WgcCliVersion" -- wgc router compose --input $inputFile --out $outputFile 2>&1)
+                    $composeExitCode = $LASTEXITCODE
+                } finally {
+                    if ($null -eq $previousNpmCache) {
+                        Remove-Item Env:npm_config_cache -ErrorAction SilentlyContinue
+                    } else {
+                        $env:npm_config_cache = $previousNpmCache
+                    }
+                }
                 if ($composeExitCode -ne 0) {
                     if ($composeOutput.Count -gt 0) { $composeOutput | ForEach-Object { Write-Host $_ } }
-                    throw "Cosmo Router composition failed with exit code $composeExitCode. See diagnostics above."
+                    throw "Cosmo Router composition failed with exit code $composeExitCode using isolated npm cache '$npmCacheRoot'. See diagnostics above."
                 }
                 Set-Content -LiteralPath $fingerprintFile -Value $currentFingerprint -NoNewline -Encoding UTF8
             } finally {
@@ -1290,7 +1307,7 @@ function ConvertTo-DockerReachableUrl {
 }
 
 function Invoke-LocalContractChecks {
-    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) { throw "Node.js/npm are required. Run '.\platform-minikube.ps1 tools -Install' and reopen pwsh." }
+    if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "Node.js/npm are required. Run '.\platform-minikube.ps1 tools -Install' and reopen pwsh." }
     $collection = Join-Path $root 'devsecops\testing\newman\microservices.postman_collection.json'
     if (-not (Test-Path -LiteralPath $collection -PathType Leaf)) { throw "Newman collection is missing: $collection" }
     $baseUrl = Get-DevSecOpsTargetUrl -EnvironmentVariable 'BASE_URL' -LocalDefault 'http://127.0.0.1:8080'
