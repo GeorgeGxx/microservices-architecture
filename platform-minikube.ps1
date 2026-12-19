@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("up", "bootstrap", "start", "resume", "down", "stop", "destroy", "build", "test", "mlops", "mlops-train", "mlops-data", "doctor", "doctor-minikube", "doctor-cloud", "verify", "status", "finops", "finops-rightsize", "cost", "tunnels", "cloudflare", "secrets", "smoke", "simulate", "ddos", "chaos", "chaos-drills", "dashboards", "funnel-demo", "journey", "e2e", "postman-gen", "diagnose", "contract", "performance", "dast", "tools", "policy", "canary", "vault", "compose-router", "graph", "security-scan", "plan", "apply", "rollback", "unlock", "sync-argocd", "backstage", "urls", "diagrams", "sync-diagrams", "bcdr", "dr", "set-tag", "help")]
+    [ValidateSet("up", "bootstrap", "start", "resume", "down", "stop", "destroy", "build", "test", "mlops", "mlops-train", "mlops-data", "doctor", "doctor-minikube", "doctor-cloud", "verify", "status", "finops", "finops-rightsize", "cost", "tunnels", "cloudflare", "secrets", "smoke", "simulate", "ddos", "chaos", "chaos-drills", "dashboards", "funnel-demo", "journey", "e2e", "postman-gen", "diagnose", "contract", "performance", "dast", "tools", "policy", "canary", "vault", "compose-router", "graph", "security-scan", "plan", "apply", "rollback", "unlock", "sync-argocd", "backstage", "urls", "diagrams", "sync-diagrams", "bcdr", "dr", "set-tag", "sonar", "help")]
     [string]$Command = "help",
     [ValidateSet("dev", "minikube", "staging", "prod")]
     [string]$Environment = "dev",
@@ -35,7 +35,7 @@ param(
     [string]$VaultToken = "",
     [switch]$RotateVaultPki = $false,
     [switch]$PruneLegacyVaultRole = $false,
-    [ValidateSet("weight", "rollout", "promote", "retire", "start", "stop", "status", "restart", "components", "telemetry", "orders-readonly", "all")]
+    [ValidateSet("weight", "rollout", "promote", "retire", "start", "stop", "status", "restart", "components", "telemetry", "orders-readonly", "all", "secrets", "mcp", "integrate")]
     [string]$Action = "",
     [ValidatePattern('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$')]
     [string]$Namespace = "dev",
@@ -2170,9 +2170,10 @@ if ($Command -eq "vault") {
 if ($InstallOpenCostPlugin -and ($Command -ne "tools" -or $Platform -ne "minikube")) {
     throw "-InstallOpenCostPlugin is available only with 'tools' on Minikube."
 }
-if ($Action -and $Command -notin @("canary", "cloudflare", "diagnose")) {
+if ($Action -and $Command -notin @("canary", "cloudflare", "diagnose", "sonar")) {
     throw "-Action is valid only with 'canary', 'cloudflare', or 'diagnose'."
 }
+if ($Command -eq "sonar" -and $Action -and $Action -notin @("secrets", "mcp", "integrate")) { throw "Select a Sonar action: -Action secrets|mcp|integrate." }
 if ($Command -eq "diagnose" -and $Action -and $Action -notin @("components", "telemetry", "orders-readonly", "all")) {
     throw "Select a diagnostic action: -Action components|telemetry|orders-readonly|all."
 }
@@ -2389,6 +2390,31 @@ switch ($Command) {
     "tools" {
         Show-Banner "Platform CLI Tools Auditor & Installer"
         if (-not (Invoke-CliToolsAudit -Tools @(Get-PlatformToolInventory) -InstallTools:$Install -InstallOpenCostPlugin:$InstallOpenCostPlugin)) { exit 1 }
+    }
+
+    "sonar" {
+        if (-not (Get-Command sonar -ErrorAction SilentlyContinue)) {
+            throw "SonarQube CLI is not installed or is not on PATH. Install it from https://docs.sonarsource.com/sonarqube-cli/ and authenticate with 'sonar auth login'."
+        }
+        $sonarAction = if ($Action) { $Action } else { "secrets" }
+        switch ($sonarAction) {
+            "secrets" {
+                Show-Banner "SonarQube CLI Local Secret Scan"
+                & sonar analyze secrets .
+                if ($LASTEXITCODE -ne 0) { throw "SonarQube CLI secret scan failed with exit code $LASTEXITCODE." }
+            }
+            "mcp" {
+                Show-Banner "SonarQube MCP Server"
+                & sonar run mcp --read-only
+                if ($LASTEXITCODE -ne 0) { throw "SonarQube MCP server exited with code $LASTEXITCODE." }
+            }
+            "integrate" {
+                Show-Banner "SonarQube MCP Codex Integration"
+                Write-Host "This action updates the current user's Codex MCP configuration." -ForegroundColor Yellow
+                & sonar integrate codex --non-interactive
+                if ($LASTEXITCODE -ne 0) { throw "SonarQube Codex MCP integration failed with exit code $LASTEXITCODE." }
+            }
+        }
     }
 
     "policy" {
@@ -2700,6 +2726,7 @@ Commands:
   set-tag       : Synchronizes container image tags across Helm values via yq (-ImageTag, -Service, -TargetEnv).
   test          : Executes Java 21 + Maven multi-module reactor unit tests on host.
   security-scan : Runs 6 shift-left security gates (Gitleaks, Semgrep, TFLint, Trivy, Conftest, Cosign).
+  sonar         : SonarQube local secret scan (default), MCP server (-Action mcp), or Codex setup (-Action integrate).
   backstage     : Validates and deploys Backstage Internal Developer Portal (IDP) on Minikube.
   smoke         : Runs router and presentation frontend health & HTTP smoke checks.
   simulate      : Runs shopper traffic and circuit-breaker resilience simulation (-Scenario, -Orders).

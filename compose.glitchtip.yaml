@@ -64,33 +64,8 @@ services:
 
   demand-forecast-service:
     environment:
-      SENTRY_DSN: ${GLITCHTIP_DEMAND_FORECAST_DSN:-}
       ENVIRONMENT: ${APP_ENV:-development}
       APP_RELEASE: ${APP_RELEASE:-local}
-  inventory-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_INVENTORY_DSN:-}
-  notification-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_NOTIFICATION_DSN:-}
-  orders-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_ORDERS_DSN:-}
-  payments-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_PAYMENTS_DSN:-}
-  fulfillment-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_FULFILLMENT_DSN:-}
-  analytics-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_ANALYTICS_DSN:-}
-  products-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_PRODUCTS_DSN:-}
-  ai-service:
-    environment:
-      SENTRY_DSN: ${GLITCHTIP_AI_DSN:-}
   frontend:
     build:
       args:

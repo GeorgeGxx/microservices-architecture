@@ -18,7 +18,7 @@ As enterprise microservices grow, teams frequently consider introducing dedicate
 ## 🔍 Comprehensive Evaluation of Kong Gateway Adoption
 
 ### 1. Specific Business and Technical Requirement
-- **Requirement:** Expose a unified GraphQL Supergraph and selected REST APIs to external consumers (SPA storefront, mobile clients, external partners), enforce edge TLS, validate Keycloak JWTs, route requests to federated subgraphs, and apply rate limiting.
+- **Requirement:** Expose a unified GraphQL Supergraph and selected REST APIs to external consumers (SPA storefront and external partners), enforce edge TLS, validate Keycloak JWTs, route requests to federated subgraphs, and apply rate limiting.
 - **Analysis:** These requirements are fully satisfied by the current combination of CloudFront/AWS WAF (DDoS and perimeter filtering), Istio Ingress Gateway (L4/L7 routing, TLS termination, local Envoy rate limiting), and Cosmo Router (GraphQL Federation v2, JWKS token validation, query depth/complexity protection).
 
 ### 2. Why Istio and Cosmo Router Alone are Sufficient

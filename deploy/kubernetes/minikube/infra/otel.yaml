@@ -15,18 +15,34 @@ data:
 
     exporters:
       otlp/tempo:
-        endpoint: "tempo:4317"
+        endpoint: "tempo.observability.svc.cluster.local:4317"
+        timeout: 30s
+        sending_queue:
+          enabled: true
+          queue_size: 2048
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 30s
+          max_elapsed_time: 10m
         tls:
           insecure: true
 
     processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_mib: 512
+        spike_limit_mib: 128
       batch:
+        timeout: 1s
+        send_batch_size: 512
+        send_batch_max_size: 1024
 
     service:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [batch]
+          processors: [memory_limiter, batch]
           exporters: [otlp/tempo]
 ---
 apiVersion: v1
@@ -74,7 +90,7 @@ spec:
     spec:
       automountServiceAccountToken: false
       # otel-collector-contrib *does* include a non-root user (UID 10001)
-      # defined in its own image—a feature present for several versions now.
+      # defined in its own imageâ€”a feature present for several versions now.
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -99,11 +115,11 @@ spec:
           resources:
             requests:
               cpu: "100m"
-              memory: "128Mi"
+              memory: "256Mi"
               ephemeral-storage: "128Mi"
             limits:
               cpu: "500m"
-              memory: "512Mi"
+              memory: "768Mi"
               ephemeral-storage: "512Mi"
           volumeMounts:
             - name: conf

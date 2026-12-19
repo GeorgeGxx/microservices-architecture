@@ -1,6 +1,11 @@
 server:
   http_listen_port: 3200
   grpc_listen_port: 9095
+  grpc_server_keepalive_time: 1h
+  grpc_server_keepalive_timeout: 30s
+  grpc_server_min_time_between_pings: 30s
+  grpc_server_ping_without_stream_allowed: true
+  graceful_shutdown_timeout: 30s
 
 backend_scheduler:
   provider:

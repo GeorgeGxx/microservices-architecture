@@ -124,6 +124,7 @@ services:
       KEYCLOAK_ISSUER: http://localhost:${KEYCLOAK_PORT:-8181}/realms/microservices-realm
       KEYCLOAK_JWKS_URI: http://keycloak:${KEYCLOAK_PORT:-8181}/realms/microservices-realm/protocol/openid-connect/certs
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
+      SENTRY_DSN: ${GLITCHTIP_DEMAND_FORECAST_DSN:-}
       OTEL_RESOURCE_ATTRIBUTES: service.name=demand-forecast-service,deployment.environment=development
     volumes:
       - ./mlops/data:/data:ro
@@ -308,6 +309,7 @@ services:
     ports:
       - "127.0.0.1:8001:8001"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_INVENTORY_DSN:-}
       HIBERNATE_DDL_AUTO: ${HIBERNATE_DDL_AUTO:-validate}
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
@@ -364,6 +366,7 @@ services:
     ports:
       - "127.0.0.1:8002:8002"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_NOTIFICATION_DSN:-}
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
       OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES}
@@ -395,6 +398,7 @@ services:
     ports:
       - "127.0.0.1:8003:8003"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_ORDERS_DSN:-}
       INVENTORY_SERVICE_URI: ${INVENTORY_SERVICE_URI:-http://inventory-service:8001}
       PRODUCTS_SERVICE_URI: ${PRODUCTS_SERVICE_URI:-http://products-service:8004}
       KEYCLOAK_TOKEN_URI: "http://keycloak:${KEYCLOAK_PORT:-8181}/realms/microservices-realm/protocol/openid-connect/token"
@@ -477,6 +481,7 @@ services:
     ports:
       - "127.0.0.1:8085:8085"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_PAYMENTS_DSN:-}
       SERVER_PORT: "8085"
       DB_HOST: db-payments
       DB_PORT: "5432"
@@ -543,6 +548,7 @@ services:
     ports:
       - "127.0.0.1:8086:8086"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_FULFILLMENT_DSN:-}
       PORT: "8086"
       DB_HOST: db-fulfillment
       DB_PORT: "5432"
@@ -610,6 +616,7 @@ services:
     ports:
       - "127.0.0.1:8087:8087"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_ANALYTICS_DSN:-}
       PORT: "8087"
       DB_HOST: db-analytics
       DB_PORT: "5432"
@@ -624,6 +631,7 @@ services:
       CART_ABANDONMENT_WINDOW_MINUTES: "1"
       CART_ABANDONMENT_LOOKBACK_HOURS: "24"
       ENV: production
+      DATABASE_ECHO: ${ANALYTICS_DATABASE_ECHO:-false}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://otel-collector:4318}
     restart: unless-stopped
     depends_on:
@@ -654,6 +662,7 @@ services:
     ports:
       - "127.0.0.1:8004:8004"
     environment:
+      SENTRY_DSN: ${GLITCHTIP_PRODUCTS_DSN:-}
       HIBERNATE_DDL_AUTO: ${HIBERNATE_DDL_AUTO:-validate}
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT}
@@ -995,7 +1004,7 @@ services:
 
   ### 🧠 Local LLM Inference Engine (Ollama)
   ollama:
-    image: ollama/ollama:${OLLAMA_VERSION:-0.6.2}
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.23}
     container_name: ollama
     ports:
       - "127.0.0.1:11434:11434"
@@ -1022,7 +1031,7 @@ services:
 
   ### Automated Local Model Downloader
   ollama-init:
-    image: ollama/ollama:${OLLAMA_VERSION:-0.6.2}
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.23}
     container_name: ollama-init
     environment:
       - OLLAMA_HOST=http://ollama:11434
@@ -1066,6 +1075,7 @@ services:
     ports:
       - "127.0.0.1:8010:8010"
     environment:
+      - SENTRY_DSN=${GLITCHTIP_AI_DSN:-}
       - APP_ENV=${AI_APP_ENV:-production}
       - PORT=8010
       - SECURITY_ENABLED=${AI_SECURITY_ENABLED:-true}

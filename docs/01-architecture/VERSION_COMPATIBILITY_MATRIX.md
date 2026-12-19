@@ -13,7 +13,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 | **Helm CLI** | **`v4.3.1`** | `scripts/install-helm4.sh` | GitHub Actions | Verified |
 | **OPA Gatekeeper** | **`v3.23.0`** | `gatekeeper/gatekeeper` | Minikube, AWS EKS target | Verified |
 | **Istio Service Mesh (Ambient)** | **`v1.32.0`** | `istio/base`, `istiod`, `ztunnel` | Minikube, AWS EKS target | Verified |
-| **KEDA Autoscaler** | **`v2.21.0`** | `kedacore/keda` | Minikube, AWS EKS target | Verified |
+| **KEDA Autoscaler** | **`v2.21.2`** | `kedacore/keda` | Minikube, AWS EKS target | Verified |
 
 ---
 

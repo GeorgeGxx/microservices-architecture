@@ -33,7 +33,7 @@ Cloud ingress is disabled in the chart values. Set a private DNS name and TLS at
 
 ## Data handling and status
 
-The Compose overlay accepts per-project DSNs from `.env`; blank DSNs leave SDK reporting disabled. The Minikube workflow provisions projects and DSNs automatically after GlitchTip is healthy. Use synthetic events to verify ingestion.
+The base `compose.yaml` accepts optional per-project backend DSNs from `.env`; blank DSNs leave SDK reporting disabled. The GlitchTip overlay only adds the tracker service and frontend build-time DSN. The Minikube workflow provisions projects and DSNs automatically after GlitchTip is healthy. Use synthetic events to verify ingestion.
 
 The OTel/Grafana stack remains responsible for metrics, logs, and traces. GlitchTip is reserved for grouped application errors and releases. Do not send secrets, request bodies, authorization data, or raw payment/customer data.
 # Audit status

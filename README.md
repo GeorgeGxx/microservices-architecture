@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Keycloak-26.8.1-blue.svg?style=for-the-badge&logo=keycloak" alt="Keycloak 26" />
   <img src="https://img.shields.io/badge/Istio-Service%20Mesh-466BB0.svg?style=for-the-badge&logo=istio" alt="Istio" />
   <img src="https://img.shields.io/badge/HashiCorp-Vault-black.svg?style=for-the-badge&logo=vault" alt="Vault" />
-  <img src="https://img.shields.io/badge/KEDA-v2.21.0-blueviolet.svg?style=for-the-badge&logo=kubernetes" alt="KEDA v2.21.0" />
+  <img src="https://img.shields.io/badge/KEDA-v2.21.2-blueviolet.svg?style=for-the-badge&logo=kubernetes" alt="KEDA v2.21.2" />
   <img src="https://img.shields.io/badge/Grafana-LGTM%20Stack-F46800.svg?style=for-the-badge&logo=grafana" alt="Grafana LGTM" />
   <img src="https://img.shields.io/badge/MLflow-Tracking%20%26%20Registry-0194E2.svg?style=for-the-badge&logo=mlflow" alt="MLflow" />
   <img src="https://img.shields.io/badge/PySpark-4.2.0%20MLOps-E25A1C.svg?style=for-the-badge&logo=apachespark" alt="PySpark" />
@@ -22,7 +22,7 @@
   <img src="https://img.shields.io/badge/Redis-8.8.1-dc2626.svg?style=for-the-badge&logo=redis" alt="Redis 8.8.1" />
 </p>
 
-> **AWS-targeted, local-first microservices platform** built with **Java 21**, **Spring Boot 4**, **React 19 + TailwindCSS v4**, and **Autonomous AI Copilot (FastAPI 0.160 + LangGraph 0.3 + MCP + Ollama)**. Features automated **DHL tracking number generation**, observed **checkout-funnel event telemetry**, **Saga distributed transactions**, **Istio Service Mesh**, **HashiCorp Vault**, **Keycloak OAuth2/OIDC**, **KEDA v2.21.0 Event-Driven Autoscaling**, **Automated MLOps Demand Forecasting**, **Local Multi-Agent RAG & Tool Execution**, and full **DevSecOps & GitOps automation**. Development and validation use Docker Compose/Minikube; AWS EKS is the cloud target and is gated, not represented as a currently deployed environment. See [Cloud Deployment Status](./docs/01-architecture/CLOUD_DEPLOYMENT_STATUS.md).
+> **AWS-targeted, local-first microservices platform** built with **Java 21**, **Spring Boot 4**, **React 19 + TailwindCSS v4**, and **Autonomous AI Copilot (FastAPI 0.160 + LangGraph 0.3 + MCP + Ollama)**. Features automated **DHL tracking number generation**, observed **checkout-funnel event telemetry**, **Saga distributed transactions**, **Istio Service Mesh**, **HashiCorp Vault**, **Keycloak OAuth2/OIDC**, **KEDA v2.21.2 Event-Driven Autoscaling**, **Automated MLOps Demand Forecasting**, **Local Multi-Agent RAG & Tool Execution**, and full **DevSecOps & GitOps automation**. Development and validation use Docker Compose/Minikube; AWS EKS is the cloud target and is gated, not represented as a currently deployed environment. See [Cloud Deployment Status](./docs/01-architecture/CLOUD_DEPLOYMENT_STATUS.md).
 
 **Recommended local resources:** a 32 GB host, with Minikube allocated up to 12 vCPUs (capped by Docker Desktop) and 20 GiB RAM. Minikube runs MLOps training and Ollama inference on CPU; NVIDIA GPU acceleration is available through Docker Compose only. Existing Minikube profiles need a stop/start cycle to apply a changed CPU allocation.
 
@@ -242,7 +242,7 @@ The platform implements 6 core enterprise capabilities designed for high availab
 | **🛡️ Zero-Trust Security** | Keycloak 26.8.1 OIDC PKCE flow, HashiCorp Vault v2.2.0 dynamic secrets & transit encryption, OPA Gatekeeper admission control, Sigstore Cosign image provenance | [Detailed Spec](docs/01-architecture/ARCHITECTURE.md#3--zero-trust-security--devsecops-governance) |
 | **🧪 Automated MLOps** | Real-time Kafka Structured Streaming to Parquet, continuous PySpark GBT regressor auto-training, MLflow Champion/Challenger model registry, 7-day inference API | [Detailed Spec](docs/01-architecture/ARCHITECTURE.md#4--automated-mlops--demand-forecasting) |
 | **📊 Full-Stack Observability** | Unified LGTM stack (Loki, Grafana, Tempo, Prometheus), Grafana Explore correlation, Kiali service mesh visualizer, OpenCost real-time FinOps telemetry | [Detailed Spec](docs/01-architecture/ARCHITECTURE.md#5--full-stack-observability-lgtm-stack) |
-| **📱 Mobile & Edge Readiness** | Clean architecture boundary for React Native / Expo, Google Play Store publication readiness, Cloudflare Anycast zero-trust edge tunnels for serverless Vercel clients | [Detailed Spec](docs/01-architecture/ARCHITECTURE.md#6--client-agnostic-mobile--edge-networking) |
+| **🌐 Responsive Web & Edge Access** | Responsive React storefront and optional Cloudflare tunnels for local development and external integration testing | [Detailed Spec](docs/01-architecture/ARCHITECTURE.md#6--responsive-web-and-edge-access) |
 
 ---
 

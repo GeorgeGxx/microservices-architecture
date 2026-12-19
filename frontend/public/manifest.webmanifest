@@ -1,6 +1,6 @@
 {
-  "name": "MicroStore POS & E-Commerce",
-  "short_name": "MicroStore",
+  "name": "Microservices Storefront",
+  "short_name": "Storefront",
   "theme_color": "#0f172a",
   "background_color": "#020617",
   "display": "standalone",

@@ -122,7 +122,7 @@ Port numbers are scoped to their listener: container ports belong to individual 
 | **Postgres Exporter**<br>`v0.20` | Container `9187`<br>*(host `9187`)* | `Deployment`<br>(ClusterIP `9187`) | CPU: `50m` / `100m`<br>Mem: `64Mi` / `128Mi` | Amazon RDS Performance Insights target | Read-only `pg_stat_statements` database user | Stateless connection pool and query execution latency exporter |
 | **Apache Kafka Broker**<br>`Confluent 8.3.2 / Kafka 4.3.x KRaft` | Container `9092` (Client)<br>`9093` (Controller)<br>Host `29092` | `StatefulSet`<br>(ClusterIP `9092`/`9093`) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1024Mi`<br>Storage: `2Gi` | Amazon MSK target | PLAINTEXT local dev, SASL_SSL / SCRAM for production | Stateful event log with KRaft distributed quorum consensus (`orders-topic`, `orders-topic.DLT`, `payments-topic`, `fulfillment-topic`) |
 | **Kafka Exporter**<br>`v1.9` | Container `9308`<br>*(host `9308`)* | `Deployment`<br>(ClusterIP `9308`) | CPU: `50m` / `100m`<br>Mem: `64Mi` / `128Mi` | Cloud native streaming lag metrics | Read-only consumer group access | Stateless consumer group partition lag and offset scraper |
-| **KEDA Operator & Metrics**<br>`v2.21.0` | N/A<br>*(In-Cluster operator)* | `Deployment`<br>(Kubernetes CRD Controller) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | Kubernetes Event-Driven Autoscaling on AWS EKS target | In-cluster ServiceAccount with CRD mutation RBAC | Stateless event-driven autoscaler querying Kafka lag & Prometheus RPS |
+| **KEDA Operator & Metrics**<br>`v2.21.2` | N/A<br>*(In-Cluster operator)* | `Deployment`<br>(Kubernetes CRD Controller) | CPU: `100m` / `500m`<br>Mem: `128Mi` / `256Mi` | Kubernetes Event-Driven Autoscaling on AWS EKS target | In-cluster ServiceAccount with CRD mutation RBAC | Stateless event-driven autoscaler querying Kafka lag & Prometheus RPS |
 | **MLflow Tracking Server**<br>`v3.17.2` | Container `5000`<br>*(host `5000`)* | `Deployment`<br>(ClusterIP `:5000` / tunnel) | CPU: `200m` / `1000m`<br>Mem: `512Mi` / `1536Mi` | Amazon SageMaker Model Registry target | *(No auth required locally)*, S3/IAM role for artifacts | Stateful model metadata store with persistent artifact backend |
 | **Demand Forecast API**<br>`FastAPI 0.160.0 / Python 3.12` | Container `8005`<br>*(host `8005`)* | `Deployment`<br>(ClusterIP `:8005` / tunnel) | CPU: `100m` / `1000m`<br>Mem: `256Mi` / `768Mi`<br>Storage: `128Mi` / `512Mi` | AWS SageMaker Endpoints target | Keycloak JWT Bearer (`ROLE_ADMIN`) | Stateless GBT regressor inference server loading model artifacts into RAM |
 | **Kafka-to-Parquet Capture**<br>`PySpark 4.2.0 / Python 3.12` | — *(Daemon)* | `Deployment`<br>(`dev` namespace) | CPU: `1000m` / `4000m`<br>Mem: `2Gi` / `4Gi`<br>Storage: `1Gi` / `2Gi` | AWS EMR target | Internal Kafka consumer credentials & storage write permissions | Stateful Structured Streaming micro-batch engine with checkpoint directory |
@@ -248,10 +248,9 @@ mindmap
       Prometheus Golden Signals
       Kiali Service Mesh Topology
       OpenCost Real-Time FinOps
-    Edge & Mobile Readiness
-      Cloudflare Anycast Tunnels
-      React Native Clean Architecture
-      Android App Bundle Compliance
+    Web & Edge Access
+      Responsive React Storefront
+      Optional Cloudflare Tunnels
 ```
 
 ### 1. 🛒 E-Commerce & Retail Innovation
@@ -309,7 +308,7 @@ To avoid ambiguity across CI/CD, container registries, Kubernetes, and local env
 * **Visual Mesh & FinOps:** Kiali visual topology graphs for Istio mTLS verification and OpenCost for live container cost allocation.
 
 ### 6. 📱 Client-Agnostic Mobile & Edge Networking
-* **Native Mobile Architecture Boundary:** Domain and application layer design ready for React Native / Expo clients, with mobile OIDC deep linking (`com.georgegxx.microstore://auth/callback`) and Google Play Store publication compliance.
+* **Responsive Web Client:** The supported customer client is the React 19 + Vite browser storefront. No native mobile application or mobile-specific OIDC client is maintained.
 * **Zero-Trust Edge Cloud Tunnels:** Cloudflare Anycast quick tunnels exposing local or cluster endpoints securely to external test devices and serverless frontends (Vercel) without public IP exposure or port-forwarding vulnerabilities.
 
 ---
@@ -886,81 +885,11 @@ flowchart TD
 
 ---
 
-## 📱 Native Mobile Client & Google Play Store Architecture Guide
+## 🌐 Responsive Web and Edge Access
 
-The backend microservices are **100% Client-Agnostic** and fully prepared for native Android / iOS or cross-platform deployment:
+The supported customer interface is the React 19 + Vite storefront running in a browser. Responsive layouts support desktop, tablet, and phone viewports; native applications and app-store release workflows are outside this repository’s current scope. Keycloak authentication uses the registered browser SPA client and OIDC PKCE flow.
 
-### 1. 🚀 React Native Application Boundary:
-* The current `frontend/` is a React 19 + Vite web application. Responsive CSS and a web manifest do not make it a React Native application.
-* Build a separate React Native client (Expo is a suitable starting point) and share only platform-independent TypeScript domain/use-case code through a dedicated workspace package. Keep web UI, browser storage, DOM APIs, camera access, and navigation adapters platform-specific.
-* Treat mobile camera and barcode access as native capabilities with a React Native-compatible library; do not reuse browser WebRTC or `navigator.vibrate` code directly.
-
-### 2. 🔐 Mobile Security & OIDC Integration:
-* **Keycloak Deep Linking:** Register custom redirect URIs (e.g. `com.georgegxx.microstore://auth/callback`) in `microservices-realm` for seamless OAuth2 PKCE login.
-* **HTTPS/TLS Termination:** Android enforces `cleartextTrafficPermitted="false"`. Public GraphQL traffic must be fronted by the Istio ingress gateway with a valid TLS certificate.
-
-### 3. 📦 Google Play Store Publication Checklist:
-1. **Google Play Console Account:** $25 USD one-time developer registration.
-2. **Package Format:** Android App Bundle (`.aab`) signed via `keytool` and Google Play App Signing.
-3. **Camera Permissions:** Declared in `AndroidManifest.xml`: `<uses-permission android:name="android.permission.CAMERA" />`.
-4. **Testing Track:** Deploy first to **Internal Testing Track** for instant device verification without Google manual review wait times.
-
----
-
-## 🌐 Edge Cloud Tunneling & Serverless Frontend (Cloudflare & Vercel)
-
-The platform provides an out-of-the-box hybrid integration to expose local microservices (Docker Compose or Minikube) securely to public internet clients, serverless platforms (Vercel), and mobile smartphones without requiring public static IPs, router port forwarding, or firewall tampering:
-
-```mermaid
-graph LR
-    subgraph PublicInternet ["☁️ Public Edge & Mobile Clients"]
-        Mobile["📱 Mobile Browser<br/>(Responsive Web • iOS / Android / Tablets)"]
-        Vercel["⚡ Vercel Edge Serverless<br/>(React 19 SPA Storefront)"]
-    end
-
-    subgraph CloudflareEdge ["🛡️ Cloudflare Anycast Quick Tunnels (*.trycloudflare.com)"]
-        CFTunnel1["🚇 Gateway Tunnel (HTTPS)<br/>https://*.trycloudflare.com"]
-        CFTunnel2["🚇 Keycloak IAM Tunnel (HTTPS)<br/>https://*.trycloudflare.com"]
-    end
-
-    subgraph LocalInfrastructure ["💻 Local Microservices Platform (Docker / Minikube)"]
-        APIGW["🚪 Cosmo Router 0.362.0 (8080)<br/>(Federation v2 / GraphQL Playground)"]
-        Keycloak["🔐 Keycloak 26.8.1 (8181)<br/>(KC_PROXY_HEADERS: xforwarded)"]
-        Microservices["⚙️ Core Subgraphs (Java 21)<br/>(Products, Orders, Inventory, Notifications, Vault)"]
-    end
-
-    Mobile -->|HTTPS / WSS| Vercel
-    Mobile & Vercel -->|GraphQL Calls| CFTunnel1
-    Mobile & Vercel -->|OAuth2 / PKCE Login| CFTunnel2
-    CFTunnel1 -->|HTTP Proxy| APIGW
-    CFTunnel2 -->|HTTP Proxy| Keycloak
-    APIGW --> Microservices
-```
-
-### 1. 🚇 Resilient Port-Forward Tunneling Automation (`supervise-tunnels.py`)
-* **Zero-Drop Background Supervision:** Exposes and maintains active connections to **Cosmo Router Gateway** (`:8080`), **Keycloak IAM** (`:8181`), **Frontend** (`:5173`), **Vault** (`:8200`), and **Grafana** (`:3000`) using [`scripts/supervise-tunnels.py`](../../scripts/supervise-tunnels.py) or `.\platform-minikube.ps1 tunnels`:
-  ```powershell
-  # Launch the resilient background port-forwarding supervisor daemon:
-  .\platform-minikube.ps1 tunnels
-  ```
-* **Keycloak Reverse Proxy Compliance:** Configured with `KC_PROXY_HEADERS: "xforwarded"`, `KC_HOSTNAME_STRICT: "false"`, and `KC_HOSTNAME_STRICT_HTTPS: "false"` across [`compose.yaml`](../../compose.yaml) and [`keycloak.yaml`](../../deploy/kubernetes/minikube/infra/keycloak.yaml) to eliminate untrusted proxy header rejections.
-
-### 2. 🚀 Vercel Monorepo Deployment & Output Directory Configuration
-* **React 19 / Vite Application Builder Output:** Configured in [`frontend/vercel.json`](../../frontend/vercel.json) to point directly to `"outputDirectory": "dist"` with root SPA rewrites (`"source": "/(.*)", "destination": "/index.html"`), preventing `404: NOT_FOUND` errors upon deployment.
-* **Dual Client IAM Architecture:**
-  * **`microservices_frontend` (Public Client / PKCE):** `client_secret: OFF` for browser Single Page Applications. The standard Authorization Code + PKCE flow redirects the browser to Keycloak's hosted sign-in page; use a branded Keycloak theme if that page needs to match the storefront. Do not collect Keycloak passwords in the SPA or use Direct Access Grants to hide the identity provider.
-  * **`microservices_client` (Confidential Client):** `client_secret: ON` with generated secret synced to `.env`; Platform CLI automation (`.\platform-minikube.ps1 smoke`, `simulate`, and `diagnose -Action orders-readonly`) uses it for Keycloak password-grant test-user tokens. Newman uses the public frontend client for its local development login requests.
-
-### 3. 📱 Responsive Web Storefront
-* **Universal Smartphone & Tablet Viewports:** Dedicated responsive media queries (`max-width: 768px` and `max-width: 480px`) across all views:
-  * **Floating Action Button (FAB):** Ergonomic bottom-right quick scanner trigger on mobile devices.
-  * **Touch Momentum Scrolling:** Horizontal smooth scrolling for order status filter tabs without page clipping.
-  * **Touch-Friendly Modals:** Responsive Quick View and QR barcode labels with unified single-viewport touch momentum scrolling (`max-height: 90dvh`).
-* **Web Manifest:** The app includes a manifest and SVG favicon. A service worker and offline cache are not currently implemented; treat this as a responsive web app until those pieces are added and verified.
-
-The current React web SPA is not a React Native app. For a native mobile client, create a separate React Native/Expo app and share platform-independent domain/use-case modules through a dedicated package; keep browser UI, storage, camera, and OIDC adapters separate.
-
----
+Cloudflare quick tunnels are an optional local-development and integration-testing path for exposing selected Compose or Minikube endpoints. They are not the production ingress architecture. The storefront can also be hosted separately when its API and identity endpoints are configured for that deployment.
 
 ## ☕ Modern Java 21 & Spring Boot 4 Platform Architecture
 
