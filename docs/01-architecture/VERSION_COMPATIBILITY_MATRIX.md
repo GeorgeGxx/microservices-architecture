@@ -36,7 +36,8 @@ This matrix serves as the single source of truth for pinned versions across all 
 | Workload | Language / Runtime | Framework | Base Container Image | Port |
 |---|---|---|---|---|
 | `frontend` | TypeScript / Node.js `24-alpine` | React `19` / Vite | `nginxinc/nginx-unprivileged:1.27-alpine` | `8080` |
-| `cosmo-router` | Go | WunderGraph Cosmo Router `v0.362.0` | `ghcr.io/wundergraph/cosmo/router:0.362.0` | `8080` |
+| `cosmo-router` | Go | WunderGraph Cosmo Router `v0.386.3` | `ghcr.io/wundergraph/cosmo/router:0.386.3` | `8080` |
+| `cosmo-router-config` | Node.js `24-alpine` | WunderGraph Cosmo CLI `wgc@0.137.0` (local supergraph composition) | `node:24-alpine` | Batch |
 | `products-service` | Java `21` (Temurin) | Spring Boot `4.1.4` | `eclipse-temurin:21-jre-alpine` | `8004` |
 | `orders-service` | Java `21` (Temurin) | Spring Boot `4.1.4` | `eclipse-temurin:21-jre-alpine` | `8003` |
 | `inventory-service` | Java `21` (Temurin) | Spring Boot `4.1.4` | `eclipse-temurin:21-jre-alpine` | `8001` |

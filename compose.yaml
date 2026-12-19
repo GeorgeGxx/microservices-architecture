@@ -225,7 +225,7 @@ services:
     container_name: cosmo-router-config
     image: node:24-alpine
     working_dir: /work
-    command: ["sh", "-ec", "npx --yes wgc@0.133.3 router compose --input /work/supergraph.yaml --out /work/execution-config.json"]
+    command: ["sh", "-ec", "npx --yes wgc@0.137.0 router compose --input /work/supergraph.yaml --out /work/execution-config.json"]
     volumes:
       - ./cosmo-router:/work
     restart: "no"
@@ -235,7 +235,7 @@ services:
   ### Cosmo Router Federation v2 gateway - http://localhost:8080/graphql
   cosmo-router:
     container_name: cosmo-router
-    image: ghcr.io/wundergraph/cosmo/router:${COSMO_ROUTER_VERSION:-0.362.0}
+    image: ghcr.io/wundergraph/cosmo/router:${COSMO_ROUTER_VERSION:-0.386.3}
     ports:
       - "127.0.0.1:${COSMO_ROUTER_PORT:-${GATEWAY_PORT:-8080}}:8080"
     volumes:

@@ -103,7 +103,7 @@ jobs:
         with:
           node-version: '24'
       - name: Compose federation configuration
-        run: npx --yes wgc@0.133.3 router compose --input cosmo-router/supergraph.yaml --out cosmo-router/execution-config.json
+        run: npx --yes wgc@0.137.0 router compose --input cosmo-router/supergraph.yaml --out cosmo-router/execution-config.json
       - name: Install Helm 4
         run: bash scripts/install-helm4.sh v4.3.1
       - name: Resolve chart dependencies and lint

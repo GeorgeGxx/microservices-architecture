@@ -90,7 +90,7 @@ data:
         {
           name: 'cosmo-router', title: 'WunderGraph Cosmo Federated GraphQL Router', type: 'service', lifecycle: 'production',
           owner: 'group:platform-admins', system: 'aws-platform-system', domain: 'platform-engineering',
-          tech: 'WunderGraph Cosmo Router 0.362.0 • Apollo Federation v2 • Go', port: 8080,
+          tech: 'WunderGraph Cosmo Router 0.386.3 • Apollo Federation v2 • Go', port: 8080,
           docsUrl: 'http://localhost:8080', healthUrl: 'http://localhost:8080/health/ready',
           argoApp: 'microservices-dev', sonarKey: 'cosmo-router',
           providesApis: ['cosmo-supergraph-graphql-api'],

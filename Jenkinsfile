@@ -91,7 +91,7 @@ pipeline {
                                         }
                                         break
                                     case 'cosmo-router':
-                                        sh 'npx --yes wgc@0.133.3 router compose --input cosmo-router/supergraph.yaml --out cosmo-router/execution-config.json'
+                                        sh 'npx --yes wgc@0.137.0 router compose --input cosmo-router/supergraph.yaml --out cosmo-router/execution-config.json'
                                         sh 'helm version --short 2>/dev/null | grep -q "v${HELM_VERSION}" || bash scripts/install-helm4.sh "v${HELM_VERSION}"'
                                         sh 'helm lint deploy/helm/charts/cosmo-router && helm lint deploy/helm/microservices-umbrella --values deploy/helm/values/values-minikube.yaml'
                                         break

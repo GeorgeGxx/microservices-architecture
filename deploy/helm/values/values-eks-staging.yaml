@@ -12,7 +12,7 @@ configMap:
 cosmo-router:
   image:
     repository: "ghcr.io/wundergraph/cosmo/router"
-    tag: "0.362.0"
+    tag: "0.386.3"
   trafficShaping:
     circuitBreaker:
       enabled: true

@@ -16,7 +16,7 @@ flowchart TD
     end
 
     subgraph Gateway ["Edge & Routing Layer"]
-        ROUTER["Cosmo Router 0.362.0<br/>(Apollo Federation v2)"]
+        ROUTER["Cosmo Router 0.386.3<br/>(Apollo Federation v2)"]
     end
 
     subgraph Mesh ["Zero-Trust Service Mesh (Istio mTLS STRICT)"]

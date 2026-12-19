@@ -48,7 +48,7 @@ graph TB
     end
 
     subgraph Gateway["🚪 Ingress & Federated Gateway"]
-        ROUTER["Cosmo Router 0.362.0 (Go)<br/>(Port 8080 • Federation 2.3/2.5 • GraphQL Playground)"]
+        ROUTER["Cosmo Router 0.386.3 (Go)<br/>(Port 8080 • Federation 2.3/2.5 • GraphQL Playground)"]
         ISTIO["Istio Ingress Gateway<br/>(Envoy • mTLS • Canary 90/10)"]
     end
 

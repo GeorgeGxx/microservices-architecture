@@ -88,7 +88,7 @@ param(
 
 #region Section 1-5: Platform Configuration, Logging, Native Execution & Cosmo Router Fingerprinting
 $Platform = "minikube"
-$WgcCliVersion = "0.133.3"
+$WgcCliVersion = "0.137.0"
 # Runtime setup and Minikube-specific helpers are embedded in this standalone CLI.
 $ErrorActionPreference = "Continue"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -149,7 +149,7 @@ function Invoke-NativeCommand {
 function Get-CosmoRouterCompositionFingerprint {
     param(
         [Parameter(Mandatory = $true)][string]$ConfigDir,
-        [Parameter()][string]$WgcVersion = "0.133.3"
+        [Parameter()][string]$WgcVersion = "0.137.0"
     )
     $inputFiles = [System.Collections.Generic.List[string]]::new()
     $supergraphPath = Join-Path $ConfigDir "supergraph.yaml"

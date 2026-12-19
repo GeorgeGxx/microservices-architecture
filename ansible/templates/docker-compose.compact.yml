@@ -464,7 +464,7 @@ services:
     image: node:24.15-alpine
     container_name: compact-router-config
     working_dir: /work
-    command: ["sh", "-ec", "npx --yes wgc@0.133.3 router compose --input /work/supergraph.yaml --out /work/execution-config.json"]
+    command: ["sh", "-ec", "npx --yes wgc@0.137.0 router compose --input /work/supergraph.yaml --out /work/execution-config.json"]
     volumes:
       - ./cosmo-router:/work
     restart: "no"
@@ -472,7 +472,7 @@ services:
       - internal-net
 
   cosmo-router:
-    image: ghcr.io/wundergraph/cosmo/router:${COSMO_ROUTER_VERSION:-0.362.0}
+    image: ghcr.io/wundergraph/cosmo/router:${COSMO_ROUTER_VERSION:-0.386.3}
     container_name: compact-router
     restart: unless-stopped
     ports:
