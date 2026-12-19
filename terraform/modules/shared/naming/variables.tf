@@ -8,6 +8,6 @@ variable "environment" {
 }
 
 variable "cloud" {
-  description = "aws | azure | local"
+  description = "aws | local"
   type        = string
 }

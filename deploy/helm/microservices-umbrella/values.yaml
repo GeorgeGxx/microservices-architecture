@@ -4,8 +4,6 @@
 global:
   environment: dev
   otelEndpoint: "https://otel-collector:4317"
-  azureKeyVault:
-    enabled: false
 
 glitchtip:
   enabled: false

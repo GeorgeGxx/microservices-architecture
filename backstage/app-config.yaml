@@ -34,10 +34,6 @@ integrations:
   github:
     - host: github.com
       token: ${GITHUB_TOKEN}
-  azure:
-    - host: dev.azure.com
-      credentials:
-        - personalAccessToken: ${AZURE_DEVOPS_TOKEN}
   bitbucketCloud:
     - username: ${BITBUCKET_USERNAME}
       appPassword: ${BITBUCKET_APP_PASSWORD}

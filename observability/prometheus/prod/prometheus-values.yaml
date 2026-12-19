@@ -18,7 +18,6 @@ prometheus:
     # on in-cluster retention:
     # remoteWrite:
     #   - url: "https://aps-workspaces.us-east-1.amazonaws.com/workspaces/<id>/api/v1/remote_write"   # AWS Managed Prometheus
-    #   - url: "https://<azure-monitor-workspace>.monitor.azure.com/api/v1/write"                       # Azure Monitor managed Prometheus
 
 grafana:
   persistence:

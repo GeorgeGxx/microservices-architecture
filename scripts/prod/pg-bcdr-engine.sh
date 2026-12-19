@@ -126,14 +126,8 @@ sync_cloud() {
   if command -v aws >/dev/null 2>&1; then
     aws s3 sync "${BACKUP_DIR}" "s3://${bucket}/postgres-bcdr/" --exclude "*" --include "*.dump*" --only-show-errors
     log_success "AWS S3 synchronization completed."
-  elif command -v az >/dev/null 2>&1; then
-    az storage blob upload-batch -d "${bucket}" -s "${BACKUP_DIR}" --pattern "*.dump*" --only-show-errors
-    log_success "Azure Blob synchronization completed."
-  elif command -v gsutil >/dev/null 2>&1; then
-    gsutil -m rsync -r "${BACKUP_DIR}" "gs://${bucket}/postgres-bcdr/"
-    log_success "GCS synchronization completed."
   else
-    log_warn "No cloud CLI tool (aws, az, gsutil) detected. Skipping remote sync."
+    log_warn "AWS CLI is unavailable. Skipping S3 synchronization."
   fi
 }
 

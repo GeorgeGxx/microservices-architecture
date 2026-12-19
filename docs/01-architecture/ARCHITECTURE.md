@@ -392,14 +392,14 @@ The platform provides enterprise-grade secret management across **4 distinct arc
 
 * **Operational Mechanism:**
   * Decouples the application code entirely from HashiCorp Vault using a Kubernetes-native controller pattern.
-  * An operator (e.g., **External Secrets Operator** via `SecretStore` & `ExternalSecret`, or the **AWS Secrets Store CSI Driver** with `SecretProviderClass`) periodically polls Vault or Cloud Key Vaults.
+  * An operator (e.g., **External Secrets Operator** via `SecretStore` & `ExternalSecret`, or the AWS Secrets Store CSI Driver) periodically synchronizes Vault or AWS Secrets Manager values.
   * The operator synchronizes secrets directly into standard Kubernetes `Secret` resources (`name: microservices-secrets`).
   * The Helm chart Deployment templates ([`deploy/helm/charts/products-service/templates/deployment.yaml`](../../deploy/helm/charts/products-service/templates/deployment.yaml)) consume the secrets transparently via `envFrom.secretRef` or volume mounts.
 * **`VAULT_ENABLED` Environment Variable Setting:**
   * **`VAULT_ENABLED=false`** (default in Helm values [`deploy/helm/microservices-umbrella/values.yaml`](../../deploy/helm/microservices-umbrella/values.yaml)).
   * The application remains a pure Twelve-Factor App: it reads ordinary environment variables (`POSTGRES_PASSWORD`, `JWT_SECRET`, etc.) injected by the kubelet.
 * **Manifests & Deployment:**
-  * Located in [`deploy/kubernetes/minikube/vault/external-secrets/`](../../deploy/kubernetes/minikube/vault/external-secrets/) and [`deploy/helm/microservices-umbrella/templates/secretproviderclass.yaml`](../../deploy/helm/microservices-umbrella/templates/secretproviderclass.yaml).
+  * Located in [`deploy/kubernetes/minikube/vault/external-secrets/`](../../deploy/kubernetes/minikube/vault/external-secrets/) and the AWS EKS SecretStore configuration under `deploy/kubernetes/eks/vault/`..
   ```powershell
   # Apply SecretStore & ExternalSecret synchronization:
   kubectl apply -f deploy/kubernetes/minikube/vault/external-secrets/

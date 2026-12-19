@@ -1,4 +1,4 @@
-# Pure-logic module: centralizes naming conventions so AWS and Azure
+# Pure-logic module: centralizes naming conventions so AWS and local
 # environments produce consistent, predictable resource names.
 locals {
   prefix = "${var.project}-${var.cloud}-${var.environment}"

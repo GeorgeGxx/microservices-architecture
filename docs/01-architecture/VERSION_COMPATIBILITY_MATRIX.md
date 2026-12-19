@@ -23,7 +23,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 |---|---|---|---|---|
 | **Semgrep** | **`1.188.0`** | Static Application Security Testing (SAST) and Semgrep AppSec dashboard reporting | `devsecops/sast/semgrep/semgrep-rules.yaml` | GitHub Actions (`SEMGREP_APP_TOKEN` required for dashboard upload) |
 | **Trivy** | **`v0.77.0`** | Container, FS, Dependency, IaC & CycloneDX SBOM | `devsecops/compliance/trivy/trivy.yaml` | GitHub Actions |
-| **Gitleaks** | **`v8.24.2`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions |
+| **Gitleaks** | **`v8.30.1`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions |
 | **Conftest (OPA)** | **`v0.58.0`** | Pre-flight Kubernetes/Helm Rego Policy Gate | `devsecops/policies/conftest/kubernetes.rego` | GitHub Actions |
 | **Sigstore Cosign** | **`v3.1.3`** | OCI Image Signing by Digest & Provenance Verification | `devsecops/compliance/cosign/cosign.pub` | GitHub Actions |
 | **SonarQube Cloud** | **`5.2.0.4988` / `npx`** | Code Quality, Coverage & Security Hotspots | Workflow & pipeline scanner steps | GitHub Actions |
@@ -60,6 +60,6 @@ This matrix serves as the single source of truth for pinned versions across all 
 | **OpenTelemetry Collector** | `0.159.0` | OTLP gRPC (`4317`) and HTTP (`4318`) |
 | **Prometheus Blackbox Exporter** | `v0.29.0` | Synthetic endpoint probing |
 | **Keycloak IAM** | `26.8.1` | Enterprise OIDC SSO (`microservices-realm`) |
-| **Ollama Local LLM** | `latest` (`llama3.1:8b`) | On-device private LLM inference (`ollama:11434`) |
+| **Ollama Local LLM** | `0.40.23` (`llama3.1:8b`) | On-device private LLM inference (`ollama:11434`) |
 | **Arize Phoenix** | `22.1.0` (`version-22.1.0-nonroot` image) | Open-source LLM tracing, spans & automated evals (`phoenix:6006`); Compose and Minikube use the same pinned image |
 | **PostgreSQL / Redis / Kafka** | `18` / `8.8.1` / `Confluent 8.3.2` | Stateful data & messaging layer |
