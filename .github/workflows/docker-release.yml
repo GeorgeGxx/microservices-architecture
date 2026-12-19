@@ -4,17 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Allowed Docker Hub release tag; exactly two versions are retained per service'
+        description: 'SemVer release tag to publish (for example 1.2.0)'
         required: true
-        type: choice
-        default: '1.1.0'
-        options: ['1.0.0', '1.1.0']
+        type: string
       release-scope:
         description: 'Publish this version for all services, or only changed services'
         required: true
         type: choice
         options: [changed, all]
-        default: all
+        default: changed
       publish-only:
         description: 'Push and retain image versions without updating GitOps or deploying'
         required: true
@@ -26,16 +24,14 @@ on:
         type: string
   push:
     tags:
-      - '1.0.0'
-      - 'v1.0.0'
-      - '1.1.0'
-      - 'v1.1.0'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - '[0-9]*.[0-9]*.[0-9]*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-images-${{ github.ref }}
+  group: dockerhub-release-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -59,8 +55,8 @@ jobs:
             echo "::error::No valid SemVer release tag specified."
             exit 1
           fi
-          if [[ ! "$TAG" =~ ^(1\.0\.0|1\.1\.0)$ ]]; then
-            echo "::error::Unsupported Docker Hub release '$TAG'. Only 1.0.0 and 1.1.0 are allowed."
+          if [[ ! "$TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid Docker Hub release '$TAG'. Use stable SemVer such as 1.2.0 (no prerelease or build metadata)."
             exit 1
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -78,18 +74,19 @@ jobs:
       - id: detect
         env:
           GH_SHA: ${{ github.sha }}
-          RELEASE_SCOPE: ${{ inputs.release-scope || 'all' }}
+          RELEASE_SCOPE: ${{ inputs.release-scope || 'changed' }}
           BASE_REF_INPUT: ${{ inputs.base-ref }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" = push ]]; then RELEASE_SCOPE=changed; fi
           git fetch --force --tags
           base="$BASE_REF_INPUT"
           if [ -z "$base" ]; then
             if [[ "$GITHUB_EVENT_NAME" = push && "$GITHUB_REF" == refs/tags/* ]]; then
               current="${GITHUB_REF#refs/tags/}"
-              base="$(git tag --merged "$GH_SHA" --sort=-version:refname | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' | grep -vx "$current" | head -n1 || true)"
+              base="$(git tag --merged "$GH_SHA" --sort=-version:refname | grep -E '^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | grep -vx "$current" | head -n1 || true)"
             else
-              base="$(git tag --merged "$GH_SHA" --sort=-version:refname | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' | head -n1 || true)"
+              base="$(git tag --merged "$GH_SHA" --sort=-version:refname | grep -E '^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -n1 || true)"
             fi
           fi
           if [ -z "$base" ]; then
@@ -114,7 +111,7 @@ jobs:
       dockerfile-path: ai-service/Dockerfile
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -132,7 +129,7 @@ jobs:
       service-dir: products-service
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -147,7 +144,7 @@ jobs:
       service-dir: orders-service
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -162,7 +159,7 @@ jobs:
       service-dir: inventory-service
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -177,7 +174,7 @@ jobs:
       service-dir: notification-service
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -197,7 +194,7 @@ jobs:
       dockerfile-path: payments-service/Dockerfile
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -214,7 +211,7 @@ jobs:
       dockerfile-path: fulfillment-service/Dockerfile
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -231,7 +228,7 @@ jobs:
       dockerfile-path: analytics-service/Dockerfile
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -249,7 +246,7 @@ jobs:
       service-dir: frontend
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -270,7 +267,7 @@ jobs:
       helm-values-key: mlops.forecast
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -288,7 +285,7 @@ jobs:
       helm-values-key: mlops.training
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
@@ -306,12 +303,12 @@ jobs:
       helm-values-key: mlops.mlflow
       image-tag: ${{ needs.resolve-tag.outputs.release-tag }}
       publish-to-registry: true
-      deploy-after-publish: ${{ inputs.publish-only != true }}
+      deploy-after-publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish-only != true }}
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
 
-  # Retention is independent of GitOps/deploy so publish-only still keeps the
-  # active and rollback versions bounded to the approved SemVer pair.
+  # Retention is independent of GitOps/deploy so every published release keeps
+  # the newest and rollback SemVer versions bounded per service.
   dockerhub-retention:
     name: "♻️ Enforce two-version Docker Hub retention"
     needs:
@@ -374,7 +371,9 @@ jobs:
       - release-ai-service
       - dockerhub-retention
     runs-on: ubuntu-latest
-    if: always() && inputs.publish-only != true && needs.resolve-tag.result == 'success' && needs.detect-release-services.result == 'success' && needs.detect-release-services.outputs.services != '[]' && needs.dockerhub-retention.result == 'success' && !contains(toJSON(needs), 'failure')
+    permissions:
+      contents: write
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.publish-only != true && needs.resolve-tag.result == 'success' && needs.detect-release-services.result == 'success' && needs.detect-release-services.outputs.services != '[]' && needs.dockerhub-retention.result == 'success' && !contains(toJSON(needs), 'failure')
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

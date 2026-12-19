@@ -89,7 +89,7 @@ on:
         required: false
         type: string
         default: ''
-        description: 'Allowed immutable Docker Hub image version: 1.0.0 or 1.1.0'
+        description: 'Stable SemVer Docker Hub release version (for example 1.2.0)'
     secrets:
       DOCKERHUB_USERNAME:
         required: false
@@ -775,7 +775,7 @@ jobs:
   push-dockerhub:
     name: "📦 6. Push to Registry - ${{ inputs.service-name }}"
     needs: [build-container, image-scan, compliance-check]
-    # Release-only registry policy: only publish explicitly requested 1.0.0 or 1.1.0 image versions.
+    # Publish only explicit stable SemVer releases; ordinary branch CI does not create Docker Hub tags.
     if: github.event_name != 'pull_request' && inputs.publish-to-registry == true && (inputs.image-tag != '' || startsWith(github.ref, 'refs/tags/v'))
     outputs:
       image-digest: ${{ steps.registry-push.outputs.digest }}
@@ -818,8 +818,8 @@ jobs:
           set -euo pipefail
 
           # Determine the single target SemVer release tag:
-          # 1. Explicit input SemVer tag (e.g. 1.0.0, 1.1.0)
-          # 2. Git Tag SemVer (e.g. refs/tags/v1.1.0 -> 1.1.0)
+          # 1. Explicit input SemVer tag (e.g. 1.2.0)
+          # 2. Git Tag SemVer (e.g. refs/tags/v1.2.0 -> 1.2.0)
           # Commit SHA tags are never pushed to Docker Hub to prevent image sprawl.
           if [ -n "$INPUT_IMAGE_TAG" ]; then
             TARGET_TAG="$INPUT_IMAGE_TAG"
@@ -835,8 +835,8 @@ jobs:
             exit 0
           fi
 
-            if [[ ! "$TARGET_TAG" =~ ^(1\.0\.0|1\.1\.0)$ ]]; then
-              echo "::error::Unsupported release tag '$TARGET_TAG'. Only 1.0.0 and 1.1.0 are permitted in Docker Hub."
+            if [[ ! "$TARGET_TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::error::Invalid release tag '$TARGET_TAG'. Use stable SemVer such as 1.2.0 (no prerelease or build metadata)."
             exit 1
           fi
 
@@ -958,7 +958,7 @@ jobs:
         run: |
           set -euo pipefail
           cosign verify-blob \
-            --key devsecops/compliance/cosign/cosign.pub \
+            --key devsecops/compliance/cosign/supply-chain-manifest.pub \
             --bundle devsecops/compliance/cosign/supply-chain-manifest.sigstore.json \
             --insecure-ignore-tlog=true \
             devsecops/compliance/cosign/supply-chain-manifest.json

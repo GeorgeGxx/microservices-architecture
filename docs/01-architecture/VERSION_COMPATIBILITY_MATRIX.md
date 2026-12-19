@@ -26,7 +26,7 @@ This matrix serves as the single source of truth for pinned versions across all 
 | **Trivy** | **`v0.77.0`** | Container, FS, Dependency, IaC & CycloneDX SBOM | `devsecops/compliance/trivy/trivy.yaml` | GitHub Actions |
 | **Gitleaks** | **`v8.30.1`** | Secrets Detection | `devsecops/sast/gitleaks/.gitleaks.toml` | GitHub Actions |
 | **Conftest (OPA)** | **`v0.58.0`** | Pre-flight Kubernetes/Helm Rego Policy Gate | `devsecops/policies/conftest/kubernetes.rego` | GitHub Actions |
-| **Sigstore Cosign** | **`v3.1.3`** | OCI Image Signing by Digest & Provenance Verification | `devsecops/compliance/cosign/cosign.pub` | GitHub Actions |
+| **Sigstore Cosign** | **`v3.1.3`** | OCI image signature verification uses `cosign.pub`; provenance manifest verification uses `supply-chain-manifest.pub` | `devsecops/compliance/cosign/` | GitHub Actions |
 | **SonarQube Cloud** | **`5.2.0.4988` / `npx`** | Code Quality, Coverage & Security Hotspots | Workflow & pipeline scanner steps | GitHub Actions |
 
 ---

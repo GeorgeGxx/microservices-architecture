@@ -43,7 +43,7 @@ The platform orchestrator (`platform-minikube.ps1`) integrates an automated tool
 | **DevSecOps & Security** | `gitleaks` | 8.24.0+ | `Gitleaks.Gitleaks` | Shift-left secret detection in commits and working trees (`platform-minikube.ps1 security-scan`). |
 | **DevSecOps & Security** | `trivy` | 0.60.0+ | `AquaSecurity.Trivy` | Comprehensive vulnerability and misconfiguration scanner for containers and Helm charts. |
 | **DevSecOps & Security** | `tflint` | 0.55.0+ | `TerraformLinters.tflint` | Static analysis framework and lint rule linter for the AWS Terraform roots. |
-| **DevSecOps & Security** | `cosign` | 2.4.0+ | `Sigstore.Cosign` | Verifies the signed supply-chain manifest against `cosign.pub`; pipeline-built images are not individually signed yet. |
+| **DevSecOps & Security** | `cosign` | 2.4.0+ | `Sigstore.Cosign` | Verifies the signed supply-chain manifest against `supply-chain-manifest.pub`; `cosign.pub` remains the OCI image verification key. Pipeline-built images are not individually signed yet. |
 | **DevSecOps & Security** | `conftest` | 0.56.0+ | `Scoop: conftest` | Open Policy Agent (OPA) Rego policy enforcement on rendered Helm templates. |
 | **DevSecOps & Security** | `vault` CLI | 1.18.0+ | `Hashicorp.Vault` | HashiCorp Vault administrative client (KV-v2 secrets engine, PKI mTLS CA certificates). |
 | **IaC & FinOps** | `terraform` | 1.16.2+ | `Hashicorp.Terraform` | Infrastructure as Code engine for AWS and local Minikube. |
@@ -376,7 +376,7 @@ $candidateTag = "canary-$(git rev-parse --short HEAD)-$(Get-Date -Format yyyyMMd
 > 💡 **Smart Image Synchronization & Adaptive Observability:**
 > - **Dedicated Least-Privilege RBAC:** Every microservice and MLOps component runs under an isolated `ServiceAccount` (`cosmo-router-sa`, `orders-service-sa`, etc.) with `automountServiceAccountToken: false` and empty cluster API permissions, preventing token theft and lateral movement.
 > - **Fingerprint-Cached Images:** MLOps images are rebuilt only when their source fingerprint changes or neither a matching local image nor a matching cached Minikube image is available; Minikube is loaded only when its copy is absent or out of sync. The cache lives under `%LOCALAPPDATA%\microservices-architecture\minikube-image-cache`.
-> - **Standardized Image Nomenclature:** Strictly enforces the production naming format `georgegxx/<service>:1.0.0` across both Docker Compose and Minikube environments, preventing untagged duplicates or namespace collisions.
+> - **Standardized Image Nomenclature:** Uses explicit immutable SemVer image tags for release deployments across Docker Compose and Minikube, preventing untagged duplicates or namespace collisions.
 > - **Adaptive Scraping:** Prometheus dynamically discovers Envoy sidecars and `istiod` when Istio is active, and cleanly monitors Actuator metrics across all microservices.
 
 ### 2. 🔍 Verify Mesh Health & Zero-Trust Policies
@@ -390,7 +390,7 @@ Run the local DevSecOps controls independently after the stack is reachable:
 
 ```powershell
 .\platform-minikube.ps1 test            # Java 21 + Maven reactor unit test suite across microservices
-.\platform-minikube.ps1 security-scan   # Gitleaks, TFLint, Trivy, Conftest, Cosign (cosign.pub)
+.\platform-minikube.ps1 security-scan   # Gitleaks, TFLint, Trivy, Conftest, Cosign (supply-chain-manifest.pub)
 .\platform-minikube.ps1 contract       # Newman API/auth collection
 .\platform-minikube.ps1 performance    # k6 SLO suite in Docker
 .\platform-minikube.ps1 dast           # OWASP ZAP baseline with devsecops/dast/zap/rules.tsv

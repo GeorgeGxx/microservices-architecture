@@ -5,12 +5,28 @@ $keyPrefix = Join-Path $keyDir 'msa-manifest-20261104'
 $privateKey = "$keyPrefix.key"
 $externalPublicKey = "$keyPrefix.pub"
 $manifest = Join-Path $PSScriptRoot 'supply-chain-manifest.json'
-$publicKey = Join-Path $PSScriptRoot 'cosign.pub'
+$publicKey = Join-Path $PSScriptRoot 'supply-chain-manifest.pub'
 $bundle = Join-Path $PSScriptRoot 'supply-chain-manifest.sigstore.json'
 $derivedPublicKey = Join-Path $env:TEMP "cosign-derived-$([guid]::NewGuid().ToString('N')).pub"
 
-if (-not (Get-Command cosign -ErrorAction SilentlyContinue)) {
-    throw 'Cosign was not found on PATH.'
+$cosignCommand = Get-Command cosign -ErrorAction SilentlyContinue
+if (-not $cosignCommand) {
+    $cosignCommand = Get-Command cosign-windows-amd64 -ErrorAction SilentlyContinue
+}
+if (-not $cosignCommand) {
+    $cosignCommand = Get-Command cosign-windows-amd64.exe -ErrorAction SilentlyContinue
+}
+if (-not $cosignCommand) {
+    $wingetPackageRoot = Join-Path $env:USERPROFILE 'AppData\Local\Microsoft\WinGet\Packages'
+    $cosignExecutable = Get-ChildItem -LiteralPath $wingetPackageRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -like 'Sigstore.Cosign_*' } |
+        ForEach-Object { Join-Path $_.FullName 'cosign-windows-amd64.exe' } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
+    if ($cosignExecutable) { $cosignCommand = [pscustomobject]@{ Source = $cosignExecutable } }
+}
+if (-not $cosignCommand) {
+    throw 'Cosign was not found on PATH. Add cosign or cosign-windows-amd64.exe to PATH.'
 }
 if (-not (Test-Path -LiteralPath $manifest)) {
     throw "Manifest not found: $manifest"
@@ -24,11 +40,10 @@ try {
             throw "The public key exists without its private key: $externalPublicKey. Restore the matching private key before signing."
         }
 
-        cosign generate-key-pair --output-key-prefix $keyPrefix
-        if ($LASTEXITCODE -ne 0) { throw 'Cosign key generation failed.' }
+        throw "Private key not found: $privateKey. This script will not silently create a new signing identity. Restore the matching private key or explicitly generate and provision a replacement key."
     }
 
-    cosign public-key --key $privateKey --outfile $derivedPublicKey
+    & $cosignCommand.Source public-key --key $privateKey --outfile $derivedPublicKey
     if ($LASTEXITCODE -ne 0) { throw 'Could not derive a public key from the private key.' }
 
     if (Test-Path -LiteralPath $externalPublicKey) {
@@ -42,12 +57,21 @@ try {
         Copy-Item -LiteralPath $derivedPublicKey -Destination $externalPublicKey
     }
 
-    Copy-Item -LiteralPath $derivedPublicKey -Destination $publicKey -Force
+    if (Test-Path -LiteralPath $publicKey) {
+        $publishedHash = (Get-FileHash -LiteralPath $publicKey -Algorithm SHA256).Hash
+        $derivedHash = (Get-FileHash -LiteralPath $derivedPublicKey -Algorithm SHA256).Hash
+        if ($publishedHash -ne $derivedHash) {
+            throw "The manifest public key differs from the private key. Review and provision '$publicKey' deliberately before signing."
+        }
+    }
+    else {
+        Copy-Item -LiteralPath $derivedPublicKey -Destination $publicKey
+    }
 
-    cosign sign-blob --yes --key $privateKey --bundle $bundle $manifest
+    & $cosignCommand.Source sign-blob --yes --key $privateKey --bundle $bundle $manifest
     if ($LASTEXITCODE -ne 0) { throw 'Manifest signing failed.' }
 
-    cosign verify-blob --key $publicKey --bundle $bundle --insecure-ignore-tlog=true $manifest
+    & $cosignCommand.Source verify-blob --key $publicKey --bundle $bundle --insecure-ignore-tlog=true $manifest
     if ($LASTEXITCODE -ne 0) { throw 'Manifest signature verification failed.' }
 
     'Manifest signature verified.'

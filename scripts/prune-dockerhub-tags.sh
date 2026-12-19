@@ -2,7 +2,7 @@
 # ==============================================================================
 # Docker Hub 2-Version Release Retention Enforcer (Active + Rollback)
 # ==============================================================================
-# Retains exactly the approved release tags 1.0.0 and 1.1.0 per repository,
+# Retains the two highest stable SemVer release tags per repository,
 # plus their Cosign signature/attestation tags. All other tags are pruned.
 # ==============================================================================
 set -euo pipefail
@@ -10,7 +10,6 @@ set -euo pipefail
 OWNER="${1:-${DOCKERHUB_OWNER:-georgegxx}}"
 REPO="${2:-${INPUT_SERVICE_NAME:-}}"
 DRY_RUN="${DRY_RUN:-false}"
-ALLOWED_RELEASE_TAGS=("1.0.0" "1.1.0")
 
 DOCKER_USER="${DOCKERHUB_USERNAME:-${DOCKER_USERNAME:-$OWNER}}"
 DOCKER_PASS="${DOCKERHUB_TOKEN:-${DOCKER_PASSWORD:-}}"
@@ -27,7 +26,7 @@ if [ -z "$DOCKER_PASS" ]; then
   fi
 fi
 
-echo "── Docker Hub Retention Policy: ${OWNER}/${REPO} (Keep 1.0.0 and 1.1.0 only) ──"
+echo "── Docker Hub Retention Policy: ${OWNER}/${REPO} (Keep the two newest stable SemVer releases) ──"
 
 HUB_TOKEN=""
 if [ -n "$DOCKER_PASS" ]; then
@@ -70,15 +69,10 @@ if [ -z "$ALL_TAGS" ]; then
   exit 0
 fi
 
-KEEP_RELEASE_TAGS=""
-for allowed_tag in "${ALLOWED_RELEASE_TAGS[@]}"; do
-  if echo "$ALL_TAGS" | grep -Fxq "$allowed_tag"; then
-    KEEP_RELEASE_TAGS="${KEEP_RELEASE_TAGS}${allowed_tag}"$'\n'
-  fi
-done
+KEEP_RELEASE_TAGS="$(printf '%s\n' "$ALL_TAGS" | grep -E '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | sort -V -r | head -n 2 || true)"
 
 if [ -z "$KEEP_RELEASE_TAGS" ]; then
-  echo "::error::None of the approved rollback tags (${ALLOWED_RELEASE_TAGS[*]}) exists for ${OWNER}/${REPO}; refusing to delete repository tags."
+  echo "::error::No stable SemVer release tags exist for ${OWNER}/${REPO}; refusing to delete repository tags."
   exit 1
 fi
 
@@ -95,9 +89,9 @@ done <<< "$KEEP_RELEASE_TAGS"
 while IFS= read -r tag; do
   [ -z "$tag" ] && continue
 
-  # 1. Preserve only the two explicitly approved release versions.
+  # 1. Preserve only the two newest stable SemVer release versions.
   if echo "$KEEP_RELEASE_TAGS" | grep -Fxq "$tag"; then
-    echo "  [KEEP]   ${OWNER}/${REPO}:${tag} (Approved rollback release)"
+    echo "  [KEEP]   ${OWNER}/${REPO}:${tag} (One of the two newest releases)"
     continue
   fi
 

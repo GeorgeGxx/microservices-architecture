@@ -15,7 +15,7 @@ Example version change for a release PR (adjust the repository's values file for
 ```yaml
 payments-service:
   image:
-    tag: "1.0.0" # restore the previous healthy release after 1.1.0
+    tag: "1.1.0" # restore the previous healthy release after 1.2.0
 ```
 
 For Argo CD CLI incident work, first inspect the relevant application and parameters. Only update the service image parameter; do not run `argocd app rollback` against the umbrella application for an isolated service incident.

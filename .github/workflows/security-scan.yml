@@ -209,7 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           cosign verify-blob \
-            --key devsecops/compliance/cosign/cosign.pub \
+            --key devsecops/compliance/cosign/supply-chain-manifest.pub \
             --bundle devsecops/compliance/cosign/supply-chain-manifest.sigstore.json \
             --insecure-ignore-tlog=true \
             devsecops/compliance/cosign/supply-chain-manifest.json

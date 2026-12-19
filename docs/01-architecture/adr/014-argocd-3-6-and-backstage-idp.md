@@ -25,7 +25,7 @@ A comprehensive repository-wide audit identified four strategic platform enginee
 3. **Adopt Backstage IDP (`v1.56.3`) with Strict Operational Independence & 2-Version Release Governance:**
    - Model all 4 Domains, 4 Systems, 12 Components, 11 APIs & Subgraphs, 8 Cloud & Stateful Resources, and 5 Golden Path Scaffolder templates in `catalog-info.yaml` and `backstage/`.
    - Provide interactive in-cluster health probing (`/api/live/status`), GraphQL/REST API execution (`/api/live/execute`), dependency topology inspection, and Golden Path manifest generation (`/api/scaffolder/generate`) while enforcing strict operational independence from runtime traffic and CI/CD gates.
-   - Enforce an immutable SemVer-only Docker Hub release retention policy (`scripts/prune-dockerhub-tags.sh`) retaining at most 2 versions per repository (`Active N` + `Rollback N-1`, e.g., `1.1.0` and `1.0.0`).
+   - Enforce an immutable SemVer-only Docker Hub release retention policy (`scripts/prune-dockerhub-tags.sh`) retaining the two highest stable versions per repository (`Active N` + `Rollback N-1`). A Git release tag publishes only changed services automatically; deployment remains a separate promotion step.
 
 ## 3. Consequences
 

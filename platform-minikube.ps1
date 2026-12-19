@@ -1029,7 +1029,13 @@ function Invoke-CosignSupplyChainGate {
     Write-Host $StepHeader -ForegroundColor Cyan
 
     $defaultCosignDir = Join-Path $root 'devsecops\compliance\cosign'
-    $resolvedKey = if ($PublicKeyPath) { $PublicKeyPath } else { Join-Path $defaultCosignDir 'cosign.pub' }
+    $resolvedKey = if ($PublicKeyPath) {
+        $PublicKeyPath
+    } elseif ($ImageRef) {
+        Join-Path $defaultCosignDir 'cosign.pub'
+    } else {
+        Join-Path $defaultCosignDir 'supply-chain-manifest.pub'
+    }
     if (-not (Test-Path -LiteralPath $resolvedKey -PathType Leaf)) {
         throw "Cosign public key is missing: $resolvedKey"
     }
@@ -1071,7 +1077,7 @@ function Invoke-CosignSupplyChainGate {
                 $verifyOutput | ForEach-Object { Write-Host "    $_" -ForegroundColor Red }
                 throw "Cosign supply-chain provenance verification failed (exit $LASTEXITCODE)."
             }
-            Write-Host "  [OK] Cosign: Cryptographic signature verified via cosign.pub (supply-chain-manifest.json)." -ForegroundColor Green
+            Write-Host "  [OK] Cosign: Supply-chain manifest signature verified via supply-chain-manifest.pub." -ForegroundColor Green
         }
     } finally {
         $ErrorActionPreference = $prevEap
