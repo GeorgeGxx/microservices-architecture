@@ -209,7 +209,7 @@ docker compose -f compose.yaml -f compose.glitchtip.yaml logs -f cosmo-router
 docker compose -f compose.yaml -f compose.glitchtip.yaml down
 ```
 
-Use `docker compose -f compose.yaml -f compose.glitchtip.yaml down -v` only when you intentionally want to delete persisted Compose data, including MLflow runs, model artifacts, and the GlitchTip database.
+GlitchTip PostgreSQL is ephemeral in the local Compose profile and resets when its container stops or is recreated. Other persistent Compose data, including MLflow metadata and artifacts, is preserved by `down`; use `docker compose -f compose.yaml -f compose.glitchtip.yaml down -v` only when you intentionally want to remove those named volumes.
  
 ---
  

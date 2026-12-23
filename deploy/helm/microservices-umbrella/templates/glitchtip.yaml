@@ -326,8 +326,8 @@ spec:
               mountPath: /var/lib/postgresql
       volumes:
         - name: data
-          persistentVolumeClaim:
-            claimName: glitchtip-postgres
+          emptyDir:
+            sizeLimit: 1Gi
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -336,18 +336,6 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
 automountServiceAccountToken: false
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: glitchtip-postgres
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-spec:
-  accessModes: ["ReadWriteOnce"]
-  resources:
-    requests:
-      storage: {{ .Values.glitchtip.database.storage | quote }}
 ---
 apiVersion: v1
 kind: Service

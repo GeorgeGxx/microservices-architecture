@@ -427,7 +427,7 @@ kind: Resource
 metadata:
   name: glitchtip-storage
   title: GlitchTip PostgreSQL & Valkey Storage
-  description: Dedicated persistence for GlitchTip issues, projects, and task/cache data, separate from the LGTM metrics, logs, and traces stores.
+  description: Local GlitchTip PostgreSQL uses ephemeral pod/container storage for issue events and project configuration; Valkey provides task/cache data. This development data is reset during rebuilds and is separate from LGTM metrics, logs, and traces.
   tags:
     - postgresql-18
     - valkey-8

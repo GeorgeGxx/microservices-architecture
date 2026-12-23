@@ -2,7 +2,7 @@ apiVersion: v2
 name: microservices-umbrella
 description: Umbrella chart deploying Cosmo Router, the frontend, and 7 business microservices
 type: application
-version: 1.0.8
+version: 1.0.9
 appVersion: "1.0.0"
 annotations:
   org.opencontainers.image.source: "https://github.com/GeorgeGxx/microservices-architecture"

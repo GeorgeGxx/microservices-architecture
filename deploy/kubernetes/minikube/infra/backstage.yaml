@@ -217,7 +217,7 @@ data:
           providesApis: [],
           consumesApis: [],
           dependsOn: ['resource:glitchtip-storage'],
-          description: 'Error grouping and application release diagnostics for the microservices. Prometheus owns metrics and Kiali visualizes Istio service-mesh traffic.'
+          description: 'Error grouping and application release diagnostics for the microservices. Local PostgreSQL data is ephemeral and is reset when its pod is replaced. Prometheus owns metrics and Kiali visualizes Istio service-mesh traffic.'
         }
       ],
       apis: [
@@ -493,7 +493,7 @@ data:
         { name: 'hashicorp-vault-kms', title: 'HashiCorp Vault 1.21.4 & AWS KMS target secret store', type: 'secret-manager', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'HashiCorp Vault 1.21.4 + External Secrets / AWS KMS target', description: 'Dynamic secret engine, PKI certificate authority for Istio Ambient mTLS, and zero-trust secret injection.' },
         { name: 'argocd-gitops-control-plane', title: 'Argo CD 3.6.6 GitOps Control Plane (Helm Chart 10.20.12)', type: 'gitops-controller', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Argo CD v3.6.6 • Helm 4.3.1 • KEDA • Rollout Health Gates', description: 'Declarative GitOps delivery target for Minikube and AWS EKS; cloud synchronization is gated and live deployment is not verified.' },
         { name: 'lgtm-observability-stack', title: 'LGTM Observability, Kiali Mesh & OpenCost FinOps Stack', type: 'observability-platform', system: 'aws-platform-system', owner: 'group:devops-engineers', tech: 'Prometheus 89.2.2 • Grafana • Loki • Tempo 3.0.5 • Alloy • Kiali • OpenCost', description: 'Full-stack OpenTelemetry trace correlation, log aggregation, Prometheus SLO alerting, Istio Ambient mTLS topology, and FinOps cost allocation.' },
-        { name: 'glitchtip-storage', title: 'GlitchTip PostgreSQL & Valkey Storage', type: 'database-cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18 • Valkey 8', description: 'Dedicated GlitchTip issue, project, and task/cache storage. Application event data remains separate from the LGTM metrics, logs, and traces stores.' }
+        { name: 'glitchtip-storage', title: 'GlitchTip PostgreSQL & Valkey Storage', type: 'database-cache', system: 'aws-platform-system', owner: 'group:platform-admins', tech: 'PostgreSQL 18 • Valkey 8', description: 'Local PostgreSQL uses ephemeral emptyDir storage; GlitchTip issue history and manual settings reset when its pod is replaced. Valkey provides task/cache data. Application events remain separate from LGTM metrics, logs, and traces.' }
       ],
       templates: [
         { name: 'spring-boot-microservice-golden-path', stackKey: 'spring-boot', title: 'Golden Path — Spring Boot 4 / Java 21 Microservice', language: 'Java 21 • Spring Boot 4', targetSystem: 'novashop-commerce-system', defaultPort: 8089, path: 'backstage/templates/spring-boot-microservice/template.yaml', features: ['Generational ZGC + non-root container (UID 1001)', 'OpenAPI Swagger UI + GraphQL Federation v2 subgraph', 'Helm subchart + KEDA CPU/Kafka autoscaler + PDB', 'Semgrep 1.188.0, Trivy 0.77.0, Cosign 3.1.3 & 2-version Docker Hub release retention'] },

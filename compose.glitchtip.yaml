@@ -8,8 +8,11 @@ services:
       POSTGRES_USER: glitchtip
       POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:?Set GLITCHTIP_DB_PASSWORD in .env}
     command: ["postgres", "-c", "max_locks_per_transaction=512"]
-    volumes:
-      - glitchtip_pgdata:/var/lib/postgresql
+    # Local development intentionally keeps no GlitchTip database volume.
+    # Recreating the container resets event history and is safe because the
+    # GlitchTip bootstrap reconciles the organization and service projects.
+    tmpfs:
+      - /var/lib/postgresql:rw,noexec,nosuid,nodev,size=512m,mode=1777
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
       interval: 10s
@@ -71,6 +74,3 @@ services:
       args:
         VITE_GLITCHTIP_DSN: ${GLITCHTIP_FRONTEND_DSN:-${VITE_GLITCHTIP_DSN:-}}
         VITE_APP_RELEASE: ${APP_RELEASE:-local}
-
-volumes:
-  glitchtip_pgdata:
