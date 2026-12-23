@@ -6,6 +6,9 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: write
+  security-events: write
 
 concurrency:
   group: pull-request-validation-${{ github.event.pull_request.number }}
@@ -15,6 +18,8 @@ jobs:
   detect-changes:
     name: Detect affected workloads
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
       services: ${{ steps.detect.outputs.services }}
@@ -46,6 +51,8 @@ jobs:
   configuration-tests:
     name: Test change selection and workflow syntax
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -71,6 +78,8 @@ jobs:
     name: Run changed service pipelines
     needs: detect-changes
     if: needs.detect-changes.outputs.matrix != '[]'
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -96,6 +105,8 @@ jobs:
     needs: detect-changes
     if: contains(fromJSON(needs.detect-changes.outputs.services), 'cosmo-router')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -116,6 +127,8 @@ jobs:
     name: Run changed infrastructure gates
     needs: detect-changes
     if: needs.detect-changes.outputs.infrastructure == 'true'
+    permissions:
+      contents: read
     uses: ./.github/workflows/local-quality-gates.yml
 
   security-checks:
@@ -142,6 +155,7 @@ jobs:
       - infrastructure-checks
       - security-checks
     runs-on: ubuntu-latest
+    permissions: {}
     steps:
       - name: Require all selected checks to pass
         env:
