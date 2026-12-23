@@ -9,7 +9,9 @@
 
 ## Local Compose
 
-This is a separate, opt-in service set and stores PostgreSQL data in the Compose-managed `glitchtip_pgdata` volume (named `<compose-project>_glitchtip_pgdata`, or `microservices-architecture_glitchtip_pgdata` with this repository's default project name). Keeping Compose's default volume naming preserves existing local data and lets `down -v` remove it intentionally. It binds only to loopback on port 8090. Use synthetic data.
+This is a separate, opt-in service set and stores PostgreSQL data in the Compose-managed `glitchtip_pgdata` volume (named `<compose-project>_glitchtip_pgdata`, or `microservices-architecture_glitchtip_pgdata` with this repository's default project name). `docker compose down` preserves the active volume; `down -v` removes it intentionally. It binds only to loopback on port 8090. Use synthetic data.
+
+If Compose reports that `microservices-glitchtip-postgres` carries the `glitchtip_pgdata` label but the current project uses `microservices-architecture_glitchtip_pgdata`, the first name is a legacy volume from an earlier Compose naming scheme. Compose leaves it untouched and uses the current project volume. Do not delete or remap the legacy volume until its contents and PostgreSQL version have been checked; Compose does not migrate that data automatically.
 
 The PostgreSQL 18 image mounts its data volume at `/var/lib/postgresql`. This configuration is for a new PostgreSQL 18 data directory; it does not migrate an existing PostgreSQL 16 volume. Back up and migrate existing data with `pg_dump`/restore before switching.
 
