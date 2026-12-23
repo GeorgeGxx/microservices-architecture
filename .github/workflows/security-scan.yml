@@ -243,6 +243,7 @@ jobs:
           SEMGREP_VERSION: "1.188.0"
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
             --read-only \
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
