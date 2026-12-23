@@ -274,12 +274,12 @@ docker compose up -d keycloak
 # 4. Bootstrap Keycloak and rotate the previously exposed local client secret
 pwsh -File .\scripts\bootstrap-keycloak.ps1 -RotateClientSecret
 
-# 5. Start GlitchTip, provision its projects and synchronize DSNs before the full stack.
-#    Required on first launch and after an intentional GlitchTip database reset:
-.\scripts\start-glitchtip-compose.ps1
+# 5. Provision GlitchTip DSNs, then build and start all services:
+#    The wildcard profile also starts MLOps training and capture.
+.\scripts\start-glitchtip-compose.ps1 -StartPlatform -Build
 
-# 6. First launch or after source changes: build and start all services, including MLOps training:
-docker compose --profile "*" -f compose.yaml -f compose.glitchtip.yaml up -d --build
+# Routine startup after images are built:
+# .\scripts\start-glitchtip-compose.ps1 -StartPlatform
 
 # 7. Verify healthy startup across all containers:
 docker compose ps -a
@@ -288,7 +288,7 @@ docker compose ps --format "table {{.Name}}\t{{.State}}\t{{.Ports}}"
 # 8. Graceful shutdown (preserves named volumes and MLflow runs)
 docker compose -f compose.yaml -f compose.glitchtip.yaml down
 ```
-The wildcard profile is intentional here: it starts the one-off `demand-model-training` job and the background `demand-sales-capture` Spark service alongside GlitchTip and the rest of the platform. After the first build, omit `--build` on routine starts to reuse existing images. To rebuild a changed service, target it explicitly, for example `docker compose --profile "*" -f compose.yaml -f compose.glitchtip.yaml up -d --build frontend`. Use `down -v` only when you intentionally want to delete persisted Compose data, including MLflow runs, model artifacts, and the GlitchTip database.
+The start script provisions GlitchTip projects, updates the ignored local `.env`, rebuilds/recreates reporting services when their DSNs change, then starts the full Compose platform with every profile. The wildcard profile starts the one-off `demand-model-training` job and background `demand-sales-capture` service. Use `-Build` after source changes and omit it for routine starts. Use `down -v` only when you intentionally want to delete persisted Compose data, including MLflow runs, model artifacts, and the GlitchTip database.
 > 🧪 **MLOps & Demand Forecasting Quick Commands:**
 > - Run containerized PySpark baseline training: `docker compose run --build --rm demand-model-training`
 > - Simulate 14-day Kafka order ingestion: `docker compose --profile capture up -d demand-sales-capture` followed by `docker compose run --rm --entrypoint python demand-sales-capture /app/generate_sample_sales.py --days 14 --kafka-bootstrap-servers kafka:9092 --kafka-topic orders-topic`

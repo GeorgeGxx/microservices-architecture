@@ -203,17 +203,17 @@ pwsh -File .\scripts\bootstrap-keycloak.ps1 -RotateClientSecret
 | **`admin_user`** | `admin` | `ADMIN`, `USER` | Full administration & product management |
 | **`basic_user`** | `password` | `USER` | Browsing catalog & placing orders |
  
-### 3. Launch the Default Docker Compose Stack
-Once Keycloak is bootstrapped and `.env` has the synced client secret, start the full Compose stack (microservices, databases, messaging, LGTM observability stack, HashiCorp Vault, MLflow, and the demand-forecast API). MLflow and the forecast API start with the rest; the forecast feature needs sales history and a trained model before it can return predictions.
+### 3. Launch the Docker Compose Stack
+Once Keycloak is bootstrapped and `.env` has the synced client secret, use the platform startup script so GlitchTip projects and DSNs are synchronized before the full stack starts. This includes microservices, databases, messaging, LGTM observability, Vault, MLflow, and demand forecasting.
  
 **HashiCorp Vault v2.2.0** will auto-initialize via the [`vault-init`](../../compose.yaml) container on startup:
  
 ```powershell
-# First launch or after source changes: build and start the full stack, including training and capture.
-docker compose --profile "*" up -d --build
+# First launch or after source changes: build and start the full stack, including GlitchTip, training, and capture.
+.\scripts\start-glitchtip-compose.ps1 -StartPlatform -Build
 
 # Routine startup after the first build; reruns the one-off training profile and reuses local images.
-# docker compose --profile "*" up -d
+# .\scripts\start-glitchtip-compose.ps1 -StartPlatform
  
 # Check real-time container health
 # Note: It's OK if the vault-init service has exited in Docker Compose.
@@ -241,20 +241,16 @@ Use `docker compose down -v` only when you intentionally want to delete persiste
 The `training` and `capture` Compose profiles are opt-in for a regular `docker compose up`. This full-stack workflow deliberately enables both with `--profile "*"`, so the model trains and the Spark capture service starts automatically. Start Kafka capture in the background with Docker Compose; no second terminal must remain attached to Kafka.
  
 #### 1. Start the platform
-Complete the Keycloak bootstrap steps above. Start GlitchTip and synchronize its project DSNs before launching the full stack. This step is required on first launch and after an intentional GlitchTip database reset; it also recreates the organization and projects and updates the ignored local `.env` file:
+Complete the Keycloak bootstrap steps above. The startup script creates or reconciles the GlitchTip organization and projects, writes generated DSNs to the ignored local `.env`, and starts the complete stack:
 ```powershell
-.\scripts\start-glitchtip-compose.ps1
+.\scripts\start-glitchtip-compose.ps1 -StartPlatform -Build
 ```
 
-Then, on first launch or after source changes, build the images and start the MLOps profiles:
+For routine starts without source changes, reuse the existing images:
 ```powershell
-docker compose --profile "*" -f compose.yaml -f compose.glitchtip.yaml up -d --build
+.\scripts\start-glitchtip-compose.ps1 -StartPlatform
 ```
-For routine starts without code changes, keep the wildcard so training starts, but omit `--build` to reuse the existing images:
-```powershell
-docker compose --profile "*" -f compose.yaml -f compose.glitchtip.yaml up -d
-```
-This starts MLflow, the demand-forecast API, Kafka, GlitchTip, the one-off model training job, and the background Spark capture service. For routine starts, run the GlitchTip synchronization script first, then use the no-build command above. The MLflow UI is available at <http://localhost:5000>. MLflow metadata and model artifacts persist in the `mlops_mlflow_data` and `mlops_mlflow_artifacts` Docker volumes without requiring MinIO. The capture service reserves up to 4 CPUs and 4 GB of memory, so allow for that workload when starting the full profile.
+This starts MLflow, the demand-forecast API, Kafka, GlitchTip, the one-off model training job, and the background Spark capture service with provisioned DSNs applied. The MLflow UI is available at <http://localhost:5000>. MLflow metadata and model artifacts persist in the `mlops_mlflow_data` and `mlops_mlflow_artifacts` Docker volumes without requiring MinIO. The capture service reserves up to 4 CPUs and 4 GB of memory, so allow for that workload when starting the full profile.
  
 #### 2. Manually rerun the demo model training (optional)
 ```powershell

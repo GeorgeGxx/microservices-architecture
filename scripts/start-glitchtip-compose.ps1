@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param()
+param(
+    [switch]$StartPlatform,
+    [switch]$Build
+)
 
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
@@ -34,6 +37,7 @@ $expectedDsnNames = @(
     'GLITCHTIP_AI_DSN',
     'GLITCHTIP_FRONTEND_DSN'
 )
+$originalDsnEnvironment = @{}
 
 if (-not (Test-Path -LiteralPath $environmentFile -PathType Leaf)) {
     throw 'The root .env file is required. Copy .env.example and configure the local GlitchTip passwords first.'
@@ -81,6 +85,8 @@ try {
         if (-not $dsnValue -or -not [Uri]::TryCreate($dsnValue, [UriKind]::Absolute, [ref]$parsedDsn)) {
             throw "The provisioner returned an invalid or empty DSN for $dsnName; the local .env file was not changed."
         }
+        $originalDsnEnvironment[$dsnName] = [Environment]::GetEnvironmentVariable($dsnName, 'Process')
+        [Environment]::SetEnvironmentVariable($dsnName, $dsnValue, 'Process')
     }
 
     $environmentLines = [System.Collections.Generic.List[string]]::new()
@@ -159,9 +165,34 @@ try {
         }
     }
 
+    if ($StartPlatform) {
+        $platformArguments = @(
+            'compose',
+            '--profile', '*',
+            '-f', 'compose.yaml',
+            '-f', 'compose.glitchtip.yaml',
+            'up', '-d'
+        )
+        if ($Build) {
+            $platformArguments += '--build'
+        }
+
+        Write-Host 'Starting the complete Docker Compose platform with all profiles...' -ForegroundColor Cyan
+        & docker @platformArguments
+        if ($LASTEXITCODE -ne 0) {
+            throw 'Docker Compose could not start the complete platform after GlitchTip DSN synchronization.'
+        }
+    }
+
     Write-Host 'GlitchTip is ready with one project per reporting service. DSNs were stored only in the ignored local .env file.' -ForegroundColor Green
     Write-Host 'Dashboard: http://localhost:8090' -ForegroundColor Green
+    if ($StartPlatform) {
+        Write-Host 'The complete Docker Compose platform is running with GlitchTip connected.' -ForegroundColor Green
+    }
 } finally {
+    foreach ($dsnName in $originalDsnEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($dsnName, $originalDsnEnvironment[$dsnName], 'Process')
+    }
     if (Test-Path -LiteralPath $temporaryEnvironmentFile -PathType Leaf) {
         Remove-Item -LiteralPath $temporaryEnvironmentFile -Force
     }
