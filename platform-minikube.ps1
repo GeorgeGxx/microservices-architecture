@@ -3696,6 +3696,20 @@ function Invoke-MinikubePlatform {
             if (Test-Path "$infraDir\alloy.yaml") { kubectl apply -f "$infraDir\alloy.yaml" 2>$null }
             if (Test-Path "$infraDir\reloader.yaml") {
                 Write-Host "  ▶ Applying Reloader with namespace-scoped permissions for 'dev'..." -ForegroundColor White
+                $reloaderImage = "ghcr.io/stakater/reloader:v1.4.14"
+                $minikubeImages = @(minikube image ls 2>$null)
+                if ($LASTEXITCODE -ne 0) { throw "Could not inspect images cached in Minikube before deploying Reloader." }
+                $reloaderImageCached = @($minikubeImages | Where-Object { $_ -match [regex]::Escape($reloaderImage) }).Count -gt 0
+                if (-not $reloaderImageCached) {
+                    $reloaderImageId = (& docker image inspect --format '{{.Id}}' $reloaderImage 2>$null | Out-String).Trim()
+                    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($reloaderImageId)) {
+                        Write-Host "  ▶ Pulling the pinned Reloader image into Docker Desktop..." -ForegroundColor White
+                        & docker pull $reloaderImage
+                        if ($LASTEXITCODE -ne 0) { throw "Could not pull Reloader image '$reloaderImage' into Docker Desktop." }
+                    }
+                    & minikube image load $reloaderImage --overwrite 2>&1 | Out-Null
+                    if ($LASTEXITCODE -ne 0) { throw "Could not load Reloader image '$reloaderImage' into Minikube." }
+                }
                 kubectl apply -f "$infraDir\reloader.yaml" 2>$null | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "Could not apply the namespace-scoped Reloader resources." }
                 kubectl delete clusterrolebinding reloader-reloader-role-binding --ignore-not-found=true 2>$null | Out-Null
@@ -3703,7 +3717,11 @@ function Invoke-MinikubePlatform {
                 kubectl delete clusterrole reloader-reloader-role --ignore-not-found=true 2>$null | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "Could not remove the legacy cluster-wide Reloader role." }
                 kubectl rollout status deployment/reloader-reloader -n vault --timeout=120s | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw "Namespace-scoped Reloader did not become Ready." }
+                if ($LASTEXITCODE -ne 0) {
+                    kubectl get pods -n vault -l app=reloader-reloader -o wide
+                    kubectl get events -n vault --sort-by=.metadata.creationTimestamp | Select-Object -Last 12
+                    throw "Namespace-scoped Reloader did not become Ready. Inspect the pod events above for image, scheduling, or probe errors."
+                }
                 Write-Host "  [OK] Reloader is Ready; cluster-wide Secret permissions are removed." -ForegroundColor Green
             }
             if (Test-Path "$infraDir\otel.yaml") { kubectl apply -f "$infraDir\otel.yaml" 2>$null }

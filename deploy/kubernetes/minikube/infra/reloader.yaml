@@ -138,7 +138,7 @@ spec:
             - name: RELOADER_DEPLOYMENT_NAME
               value: reloader-reloader
           image: ghcr.io/stakater/reloader:v1.4.14
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 5
             httpGet:
