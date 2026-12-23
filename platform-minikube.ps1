@@ -126,6 +126,47 @@ function Get-RepoRelativePath {
     }
     return $relativePath.Replace('\', '/')
 }
+
+function Ensure-MinikubeImageCached {
+    param(
+        [Parameter(Mandatory = $true)][string]$Image,
+        [Parameter(Mandatory = $true)][string]$Component
+    )
+
+    $clusterImages = @(minikube image ls 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw "Could not inspect Minikube images before deploying $Component." }
+    if (@($clusterImages | Where-Object { $_ -match [regex]::Escape($Image) }).Count -gt 0) { return }
+
+    $localImageId = (& docker image inspect --format '{{.Id}}' $Image 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($localImageId)) {
+        Write-Host "  ▶ Pulling $Component image into Docker Desktop..." -ForegroundColor White
+        & docker pull $Image
+        if ($LASTEXITCODE -ne 0) { throw "Could not pull $Component image '$Image' into Docker Desktop." }
+    }
+
+    & minikube image load $Image --overwrite 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not load $Component image '$Image' into Minikube." }
+}
+
+function Ensure-MinikubeBackstageImage {
+    $image = "georgegxx/backstage-idp:1.56.3"
+    $clusterImages = @(minikube image ls 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw "Could not inspect Minikube images before deploying the Backstage IDP." }
+    if (@($clusterImages | Where-Object { $_ -match [regex]::Escape($image) }).Count -gt 0) { return }
+
+    $localImageId = (& docker image inspect --format '{{.Id}}' $image 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($localImageId)) {
+        $dockerfile = Join-Path $root "backstage\Dockerfile"
+        if (-not (Test-Path -LiteralPath $dockerfile -PathType Leaf)) { throw "Backstage IDP runtime Dockerfile is missing: $dockerfile" }
+        Write-Host "  ▶ Building the lightweight Backstage IDP Node runtime..." -ForegroundColor White
+        & docker build -t $image -f $dockerfile (Split-Path -Parent $dockerfile)
+        if ($LASTEXITCODE -ne 0) { throw "Could not build the Backstage IDP image '$image'." }
+    }
+
+    & minikube image load $image --overwrite 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not load the Backstage IDP image '$image' into Minikube." }
+}
+
 $enableIstio = if ($WithoutIstio) { $false } else { $WithIstio }
 
 function Invoke-NativeCommand {
@@ -2720,8 +2761,11 @@ switch ($Command) {
         Write-Host "  [2/2] Applying Backstage IDP v1.56.3 manifest to namespace 'dev' (if cluster is active)..." -ForegroundColor Cyan
         $ctx = kubectl config current-context 2>$null
         if ($LASTEXITCODE -eq 0 -and $ctx) {
-            minikube ssh -- "sudo docker tag georgegxx/fulfillment-service:1.0.0 ghcr.io/backstage/backstage:1.56.3 >/dev/null 2>&1 || sudo ctr -n k8s.io images tag docker.io/georgegxx/fulfillment-service:1.0.0 ghcr.io/backstage/backstage:1.56.3 >/dev/null 2>&1 || true" 2>$null | Out-Null
+            Ensure-MinikubeBackstageImage
             kubectl apply -f $backstageManifest -n dev
+            if ($LASTEXITCODE -ne 0) { throw "Could not apply the Backstage IDP manifest." }
+            kubectl rollout status deployment/backstage-idp -n dev --timeout=180s | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Backstage IDP did not become Ready after applying its manifest." }
             Write-Host "  [OK] Backstage IDP v1.56.3 deployed to namespace 'dev' (http://localhost:7007)." -ForegroundColor Green
         } else {
             Write-Host "  [INFO] No active Kubernetes context detected; manifest & catalog validated offline." -ForegroundColor Yellow
@@ -3696,20 +3740,7 @@ function Invoke-MinikubePlatform {
             if (Test-Path "$infraDir\alloy.yaml") { kubectl apply -f "$infraDir\alloy.yaml" 2>$null }
             if (Test-Path "$infraDir\reloader.yaml") {
                 Write-Host "  ▶ Applying Reloader with namespace-scoped permissions for 'dev'..." -ForegroundColor White
-                $reloaderImage = "ghcr.io/stakater/reloader:v1.4.14"
-                $minikubeImages = @(minikube image ls 2>$null)
-                if ($LASTEXITCODE -ne 0) { throw "Could not inspect images cached in Minikube before deploying Reloader." }
-                $reloaderImageCached = @($minikubeImages | Where-Object { $_ -match [regex]::Escape($reloaderImage) }).Count -gt 0
-                if (-not $reloaderImageCached) {
-                    $reloaderImageId = (& docker image inspect --format '{{.Id}}' $reloaderImage 2>$null | Out-String).Trim()
-                    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($reloaderImageId)) {
-                        Write-Host "  ▶ Pulling the pinned Reloader image into Docker Desktop..." -ForegroundColor White
-                        & docker pull $reloaderImage
-                        if ($LASTEXITCODE -ne 0) { throw "Could not pull Reloader image '$reloaderImage' into Docker Desktop." }
-                    }
-                    & minikube image load $reloaderImage --overwrite 2>&1 | Out-Null
-                    if ($LASTEXITCODE -ne 0) { throw "Could not load Reloader image '$reloaderImage' into Minikube." }
-                }
+                Ensure-MinikubeImageCached -Image "ghcr.io/stakater/reloader:v1.4.14" -Component "Reloader"
                 kubectl apply -f "$infraDir\reloader.yaml" 2>$null | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "Could not apply the namespace-scoped Reloader resources." }
                 kubectl delete clusterrolebinding reloader-reloader-role-binding --ignore-not-found=true 2>$null | Out-Null
@@ -3964,12 +3995,14 @@ stringData:
             Write-Host "  [OK] Microservices release deployed to namespace 'dev' and workloads refreshed." -ForegroundColor Green
             if ($LASTEXITCODE -eq 0 -and (kubectl get deployment glitchtip -n dev --ignore-not-found 2>$null)) {
                 Write-Host "  ▶ Waiting for GlitchTip and provisioning per-service DSNs..." -ForegroundColor White
-                kubectl rollout status deployment/glitchtip -n dev --timeout=300s
-                if ($LASTEXITCODE -ne 0) { throw "GlitchTip did not become Ready." }
                 kubectl rollout status statefulset/glitchtip-db -n dev --timeout=300s
                 if ($LASTEXITCODE -ne 0) { throw "GlitchTip PostgreSQL did not become Ready." }
                 kubectl rollout status deployment/glitchtip-valkey -n dev --timeout=180s
                 if ($LASTEXITCODE -ne 0) { throw "GlitchTip Valkey did not become Ready." }
+                kubectl rollout restart deployment/glitchtip -n dev 2>$null | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Could not restart GlitchTip to apply database migrations and reconcile its administrator." }
+                kubectl rollout status deployment/glitchtip -n dev --timeout=300s
+                if ($LASTEXITCODE -ne 0) { throw "GlitchTip did not become Ready after database migrations." }
                 kubectl delete role glitchtip-provision-project-dsns -n dev --ignore-not-found=true 2>$null | Out-Null
                 kubectl delete rolebinding glitchtip-provision-project-dsns -n dev --ignore-not-found=true 2>$null | Out-Null
                 kubectl delete job -n dev -l app=glitchtip-provision-projects --ignore-not-found=true 2>$null | Out-Null
@@ -4042,8 +4075,15 @@ stringData:
 
             # Deploy Backstage IDP v1.56.3 (Operationally independent developer portal)
             if (Test-Path "$infraDir\backstage.yaml") {
-                minikube ssh -- "sudo docker tag georgegxx/fulfillment-service:1.0.0 ghcr.io/backstage/backstage:1.56.3 >/dev/null 2>&1 || sudo ctr -n k8s.io images tag docker.io/georgegxx/fulfillment-service:1.0.0 ghcr.io/backstage/backstage:1.56.3 >/dev/null 2>&1 || true" 2>$null | Out-Null
+                Ensure-MinikubeBackstageImage
                 kubectl apply -f "$infraDir\backstage.yaml" -n dev 2>$null | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Could not apply the Backstage IDP manifest." }
+                kubectl rollout status deployment/backstage-idp -n dev --timeout=180s | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    kubectl get pods -n dev -l app=backstage-idp -o wide
+                    kubectl get events -n dev --sort-by=.metadata.creationTimestamp | Select-Object -Last 12
+                    throw "Backstage IDP did not become Ready. Inspect the pod events above for image, scheduling, or probe errors."
+                }
                 Write-Host "  [OK] Backstage Internal Developer Portal (IDP v1.56.3) deployed in namespace 'dev'." -ForegroundColor Green
             }
 
