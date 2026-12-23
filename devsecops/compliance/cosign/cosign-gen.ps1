@@ -3,6 +3,12 @@ $ErrorActionPreference = 'Stop'
 $keyDir = Join-Path $env:USERPROFILE '.config\cosign'
 $keyPrefix = Join-Path $keyDir 'msa-manifest-20261104'
 $privateKey = "$keyPrefix.key"
+$backupDir = if ($env:COSIGN_BACKUP_DIR) {
+    [System.IO.Path]::GetFullPath($env:COSIGN_BACKUP_DIR)
+} else {
+    Join-Path $keyDir 'backups'
+}
+$repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $externalPublicKey = "$keyPrefix.pub"
 $manifest = Join-Path $PSScriptRoot 'supply-chain-manifest.json'
 $publicKey = Join-Path $PSScriptRoot 'supply-chain-manifest.pub'
@@ -41,6 +47,48 @@ try {
         }
 
         throw "Private key not found: $privateKey. This script will not silently create a new signing identity. Restore the matching private key or explicitly generate and provision a replacement key."
+    }
+
+    # Keep one immutable backup per key fingerprint. Never overwrite an existing backup.
+    $privateKeyHash = (Get-FileHash -LiteralPath $privateKey -Algorithm SHA256).Hash.ToLowerInvariant()
+    $backupFile = Join-Path $backupDir "$(Split-Path -LeafBase $privateKey)-$($privateKeyHash.Substring(0, 16)).key"
+    $backupRelativePath = [System.IO.Path]::GetRelativePath($repositoryRoot, [System.IO.Path]::GetFullPath($backupDir))
+    if (-not [System.IO.Path]::IsPathRooted($backupRelativePath) -and
+        ($backupRelativePath -eq '.' -or -not $backupRelativePath.StartsWith("..$([System.IO.Path]::DirectorySeparatorChar)", [System.StringComparison]::Ordinal))) {
+        throw 'Set COSIGN_BACKUP_DIR to a location outside the repository; private-key backups must never be placed in source control.'
+    }
+    New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+
+    if ($IsWindows) {
+        $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+        $currentUserSid = $identity.User.Value
+        & icacls.exe $backupDir /inheritance:r /grant:r "*$currentUserSid`:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the Cosign key backup directory: $backupDir" }
+    } else {
+        & chmod 700 $backupDir
+        if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the Cosign key backup directory: $backupDir" }
+    }
+
+    if (Test-Path -LiteralPath $backupFile -PathType Leaf) {
+        $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($backupHash -ne $privateKeyHash) {
+            throw "The existing Cosign key backup failed its fingerprint check: $backupFile"
+        }
+        Write-Host "Verified existing private-key backup: $backupFile" -ForegroundColor Green
+    } else {
+        Copy-Item -LiteralPath $privateKey -Destination $backupFile -ErrorAction Stop
+        $backupHash = (Get-FileHash -LiteralPath $backupFile -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($backupHash -ne $privateKeyHash) {
+            throw "The Cosign private-key backup failed its fingerprint check: $backupFile"
+        }
+        Write-Host "Created and verified private-key backup: $backupFile" -ForegroundColor Green
+    }
+    if ($IsWindows) {
+        & icacls.exe $backupFile /inheritance:r /grant:r "*$currentUserSid`:F" '*S-1-5-18:F' '*S-1-5-32-544:F' | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the Cosign private-key backup: $backupFile" }
+    } else {
+        & chmod 600 $backupFile
+        if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to the Cosign private-key backup: $backupFile" }
     }
 
     & $cosignCommand.Source public-key --key $privateKey --outfile $derivedPublicKey
