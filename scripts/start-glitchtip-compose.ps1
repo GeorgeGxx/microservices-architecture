@@ -45,6 +45,39 @@ if (-not (Test-Path -LiteralPath $environmentFile -PathType Leaf)) {
 
 Push-Location $repositoryRoot
 try {
+    Write-Host 'Starting Keycloak and its PostgreSQL dependency...' -ForegroundColor Cyan
+    $keycloakArguments = $composeArguments + @('up', '-d', 'keycloak')
+    & docker @keycloakArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Docker Compose could not start Keycloak. Check the local .env and Docker Desktop before retrying.'
+    }
+
+    $keycloakHealthy = $false
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+        $keycloakHealth = & docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' keycloak 2>$null
+        if ($LASTEXITCODE -eq 0 -and $keycloakHealth.Trim() -eq 'healthy') {
+            $keycloakHealthy = $true
+            break
+        }
+        if ($attempt -gt 0 -and $attempt % 15 -eq 0) {
+            Write-Host "  Waiting for Keycloak health ($($attempt * 2)s elapsed)..." -ForegroundColor DarkGray
+        }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $keycloakHealthy) {
+        throw 'Keycloak did not become healthy. Inspect `docker compose logs keycloak` and fix it before retrying.'
+    }
+
+    Write-Host 'Applying the Keycloak realm, clients, roles, and local demo users...' -ForegroundColor Cyan
+    $keycloakBootstrapScript = Join-Path $PSScriptRoot 'bootstrap-keycloak.ps1'
+    if (-not (Test-Path -LiteralPath $keycloakBootstrapScript -PathType Leaf)) {
+        throw "Keycloak bootstrap script is missing: $keycloakBootstrapScript"
+    }
+    & pwsh -NoProfile -File $keycloakBootstrapScript -PreserveExistingUserPasswords
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Keycloak realm bootstrap failed. GlitchTip and the rest of the platform were not started.'
+    }
+
     Write-Host 'Starting GlitchTip and its database...' -ForegroundColor Cyan
     $startArguments = $glitchtipComposeArguments + @('up', '-d', 'glitchtip', 'glitchtip-db')
     & docker @startArguments

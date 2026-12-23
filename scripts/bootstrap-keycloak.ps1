@@ -18,7 +18,8 @@ param (
     [string]$AdminPassword = "admin",
     [string]$Realm = "microservices-realm",
     [string]$RealmExportPath = "",
-    [switch]$RotateClientSecret
+    [switch]$RotateClientSecret,
+    [switch]$PreserveExistingUserPasswords
 )
 
 $ErrorActionPreference = "Stop"
@@ -487,6 +488,7 @@ function Ensure-KeycloakUser {
 
     $users = Invoke-KeycloakAdmin -Method Get -Uri "$KeycloakUrl/admin/realms/$Realm/users?username=$username"
     $userId = $null
+    $userWasCreated = $false
 
     $userPayload = @{
         username = $username
@@ -504,6 +506,7 @@ function Ensure-KeycloakUser {
         Invoke-KeycloakAdmin -Method Post -Uri "$KeycloakUrl/admin/realms/$Realm/users" -Body ($userCreatePayload | ConvertTo-Json)
         $users = Invoke-KeycloakAdmin -Method Get -Uri "$KeycloakUrl/admin/realms/$Realm/users?username=$username"
         $userId = $users[0].id
+        $userWasCreated = $true
         Write-Host "  [OK] User '$username' created (Profile: $firstName $lastName, Email: $username@example.com)." -ForegroundColor Green
     } else {
         $userId = $users[0].id
@@ -512,12 +515,16 @@ function Ensure-KeycloakUser {
         Write-Host "  [OK] User '$username' profile updated ($firstName $lastName, no required actions)." -ForegroundColor DarkGray
     }
 
-    # Set password explicitly & ensure temporary=false
-    try {
-        $pwdPayload = @{ type = "password"; value = $password; temporary = $false } | ConvertTo-Json
-        Invoke-KeycloakAdmin -Method Put -Uri "$KeycloakUrl/admin/realms/$Realm/users/$userId/reset-password" -Body $pwdPayload
-    } catch {
-        Write-Host "  Note: Password set advisory for $($username): $_" -ForegroundColor DarkGray
+    # Preserve existing credentials during routine platform reconciliation.
+    if (-not $PreserveExistingUserPasswords -or $userWasCreated) {
+        try {
+            $pwdPayload = @{ type = "password"; value = $password; temporary = $false } | ConvertTo-Json
+            Invoke-KeycloakAdmin -Method Put -Uri "$KeycloakUrl/admin/realms/$Realm/users/$userId/reset-password" -Body $pwdPayload
+        } catch {
+            Write-Host "  Note: Password set advisory for $($username): $_" -ForegroundColor DarkGray
+        }
+    } else {
+        Write-Host "  Existing password for '$username' was preserved." -ForegroundColor DarkGray
     }
 
     # Map all requested roles
