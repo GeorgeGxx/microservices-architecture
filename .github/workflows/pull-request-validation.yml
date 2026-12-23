@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 concurrency:
   group: pull-request-validation-${{ github.event.pull_request.number }}
@@ -124,6 +123,11 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.security == 'true'
     uses: ./.github/workflows/security-scan.yml
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+      security-events: write
     secrets:
       SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
 

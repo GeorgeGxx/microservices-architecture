@@ -42,8 +42,6 @@ concurrency:
 
 permissions:
   contents: read
-  security-events: write
-  actions: read
 
 jobs:
   # ==========================================================
@@ -53,6 +51,10 @@ jobs:
     name: 🛡️ 1. Trivy Vulnerability & Dependency Scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -142,6 +144,9 @@ jobs:
     name: 🔑 2. Gitleaks Secret Scanning Audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -162,6 +167,10 @@ jobs:
     name: 🏗️ 3. Trivy IaC Misconfiguration Scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -221,6 +230,10 @@ jobs:
     name: 🔍 5. Semgrep Repository-Wide SAST Audit (Pinned v1.188.0)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -229,21 +242,29 @@ jobs:
         env:
           SEMGREP_VERSION: "1.188.0"
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src "returntocorp/semgrep:${SEMGREP_VERSION}" \
+          docker run --rm \
+            --read-only \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+            --env HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP:/output:rw" \
+            -w /src "returntocorp/semgrep:${SEMGREP_VERSION}" \
             semgrep scan \
             --config devsecops/sast/semgrep/semgrep-rules.yaml \
             --config p/security-audit \
             --severity ERROR \
             --error \
             --sarif \
-            --output semgrep-results.sarif
+            --output /output/semgrep-results.sarif
 
       - name: Upload Semgrep Results to GitHub Security Tab
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         if: always()
         continue-on-error: true
         with:
-          sarif_file: 'semgrep-results.sarif'
+          sarif_file: '${{ runner.temp }}/semgrep-results.sarif'
           category: 'semgrep'
 
   # ==========================================================
