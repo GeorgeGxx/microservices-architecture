@@ -246,9 +246,51 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
-    # Allow infra communication inside namespace for dependencies.
+    # Allow only declared application and MLOps service ports inside this namespace.
+    # This replaces unrestricted pod-to-pod egress while preserving service traffic.
     - to:
-        - podSelector: {}
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values:
+                  - "frontend"
+                  - "cosmo-router"
+                  - "products-service"
+                  - "orders-service"
+                  - "inventory-service"
+                  - "notification-service"
+                  - "payments-service"
+                  - "fulfillment-service"
+                  - "analytics-service"
+                  - "ai-service"
+                  - "demand-forecast-service"
+                  - "demand-sales-capture"
+                  - "demand-model-training"
+                  - "mlflow"
+      ports:
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8001
+        - protocol: TCP
+          port: 8002
+        - protocol: TCP
+          port: 8003
+        - protocol: TCP
+          port: 8004
+        - protocol: TCP
+          port: 8005
+        - protocol: TCP
+          port: 8010
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8085
+        - protocol: TCP
+          port: 8086
+        - protocol: TCP
+          port: 8087
 ---
 {{- if and .Values.glitchtip.enabled .Values.glitchtip.provisionProjects.enabled .Values.glitchtip.provisionProjects.writeKubernetesSecret }}
 # Only needed in environments where the provisioner writes DSNs through the
