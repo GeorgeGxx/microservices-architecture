@@ -1316,13 +1316,18 @@ function Invoke-LocalDevSecOpsScan {
 }
 
 function Get-DevSecOpsTargetUrl {
-    param([Parameter(Mandatory = $true)][string]$EnvironmentVariable, [Parameter(Mandatory = $true)][string]$LocalDefault)
+    param(
+        [Parameter(Mandatory = $true)][string]$EnvironmentVariable,
+        [Parameter(Mandatory = $true)][string]$LocalDefault,
+        [switch]$UseCloudflareTunnel
+    )
     $configuredUrl = [Environment]::GetEnvironmentVariable($EnvironmentVariable)
     # Local DevSecOps checks must not silently target a persisted Cloudflare
     # tunnel. Tunnel URLs are ephemeral and may point to a different cluster.
     # An explicitly exported variable still takes precedence for intentional
-    # remote testing.
-    if (-not $configuredUrl -and $Platform -ne 'minikube') {
+    # remote testing. DAST opts in because it is the post-deployment public-edge
+    # check; it still uses the local endpoint if no live tunnel is recorded.
+    if (-not $configuredUrl -and ($Platform -ne 'minikube' -or $UseCloudflareTunnel)) {
         $cfStateFile = Join-Path $root 'scripts\.cloudflare-tunnels.json'
         if (Test-Path $cfStateFile) {
             try {
@@ -1335,8 +1340,13 @@ function Get-DevSecOpsTargetUrl {
                     default        { $null }
                 }
                 if ($targetTunnelName) {
-                    $matched = $cfState.processes | Where-Object { $_.name -eq $targetTunnelName -and $_.url }
-                    if ($matched) { $configuredUrl = $matched[0].url }
+                    $matched = $cfState.processes | Where-Object { $_.name -eq $targetTunnelName -and $_.url } | Select-Object -First 1
+                    if ($matched -and $matched.pid) {
+                        $tunnelProcess = Get-Process -Id ([int]$matched.pid) -ErrorAction SilentlyContinue
+                        if ($tunnelProcess -and $tunnelProcess.ProcessName -eq 'cloudflared') {
+                            $configuredUrl = $matched.url
+                        }
+                    }
                 }
             } catch {}
         }
@@ -1406,7 +1416,8 @@ function Invoke-LocalDastScan {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { throw 'Docker Desktop CLI is required to run OWASP ZAP.' }
     $rulesFile = Join-Path $root 'devsecops\dast\zap\rules.tsv'
     if (-not (Test-Path -LiteralPath $rulesFile -PathType Leaf)) { throw "Central OWASP ZAP rules are missing: $rulesFile" }
-    $target = Get-DevSecOpsTargetUrl -EnvironmentVariable 'FRONTEND_URL' -LocalDefault 'http://127.0.0.1:5173'
+    $target = Get-DevSecOpsTargetUrl -EnvironmentVariable 'FRONTEND_URL' -LocalDefault 'http://127.0.0.1:5173' -UseCloudflareTunnel
+    Write-Host "  ▶ OWASP ZAP target: $target" -ForegroundColor Cyan
     $containerTarget = ConvertTo-DockerReachableUrl -Url $target
     $reportDir = Join-Path $root 'devsecops\dast\zap'
     & docker run --rm --mount "type=bind,source=$reportDir,target=/zap/rules,readonly" --mount "type=bind,source=$reportDir,target=/zap/wrk" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t $containerTarget -c /zap/rules/rules.tsv -r zap-report.html -I
@@ -3908,7 +3919,23 @@ stringData:
                 if ($LASTEXITCODE -ne 0) { throw "Could not install the PostgreSQL backup/restore verification jobs." }
             }
             kubectl apply -f "$infraDir\keycloak.yaml" -n auth 2>$null
-            if (Test-Path "$infraDir\dev-infra-bridges.yaml") { kubectl apply -f "$infraDir\dev-infra-bridges.yaml" 2>$null }
+            $infraBridgesManifest = Join-Path $infraDir "dev-infra-bridges.yaml"
+            if (Test-Path $infraBridgesManifest) {
+                kubectl apply -f $infraBridgesManifest
+                if ($LASTEXITCODE -ne 0) { throw "Could not apply cross-namespace infrastructure Services in namespace 'dev'." }
+            } else {
+                throw "Infrastructure bridge manifest is missing: $infraBridgesManifest"
+            }
+
+            # Do not start Spring services until the database endpoint they use is resolvable
+            # and PostgreSQL is accepting connections. Otherwise Flyway can terminate startup
+            # with UnknownHostException or SQLState 08001, causing a needless container restart.
+            $inventoryDbBridge = & kubectl get service db-inventory -n dev -o "jsonpath={.spec.externalName}" 2>$null
+            if ($LASTEXITCODE -ne 0 -or $inventoryDbBridge -ne "db-inventory.data.svc.cluster.local") {
+                throw "Inventory PostgreSQL bridge is missing or points to an unexpected endpoint in namespace 'dev'."
+            }
+            kubectl wait --namespace data --for=condition=ready pod -l app=db-inventory --timeout=300s
+            if ($LASTEXITCODE -ne 0) { throw "Inventory PostgreSQL did not become Ready before application deployment." }
 
             # Ensure Keycloak database is ready before awaiting Keycloak server startup.
             Write-Host "  ▶ Waiting for Keycloak PostgreSQL database..." -ForegroundColor White
@@ -3944,6 +3971,15 @@ stringData:
 
             Write-Host "  ▶ Deploying Microservices & React Frontend via Helm..." -ForegroundColor White
             $minikubeValues = Join-Path $root "deploy\helm\values\values-minikube.yaml"
+            # Preload slow, external runtime images before Helm's readiness deadline starts.
+            # Minikube's first pull from GHCR/Docker Hub can exceed the chart's 10m wait on
+            # developer machines even when the pods and cluster have sufficient resources.
+            Ensure-MinikubeImageCached -Image "ghcr.io/wundergraph/cosmo/router:0.386.3" -Component "Cosmo Router"
+            if ($glitchtipPgPass -and $glitchtipAdminEmail -and $glitchtipAdminPass -and $glitchtipSecretKey -and $glitchtipValkeyPass) {
+                Ensure-MinikubeImageCached -Image "docker.io/glitchtip/glitchtip:7.0.0" -Component "GlitchTip"
+                Ensure-MinikubeImageCached -Image "docker.io/postgres:18.6-alpine" -Component "GlitchTip PostgreSQL"
+                Ensure-MinikubeImageCached -Image "docker.io/valkey/valkey:8-alpine" -Component "GlitchTip Valkey"
+            }
             # Ensure any pre-applied resources in namespace 'dev' have Helm ownership metadata so Helm upgrade --install adopts them cleanly
             Write-Host "  ▶ Reconciling Helm ownership metadata for pre-existing resources..." -ForegroundColor White
             $renderedYaml = & helm template microservices $resolvedUmbrellaDir --namespace dev --set global.environment=dev --values $minikubeValues --include-crds 2>$null
