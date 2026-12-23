@@ -86,7 +86,7 @@ six==1.17.0
 skops==0.16.0
 smmap==5.0.3
 SQLAlchemy==2.1.4
-sqlparse==0.6.0
+sqlparse==0.6.1
 starlette==1.7.0
 threadpoolctl==3.7.0
 typing-inspection==0.4.4
